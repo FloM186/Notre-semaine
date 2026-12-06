@@ -1,0 +1,334 @@
+import type { User } from 'firebase/auth';
+import {
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteField,
+  doc,
+  FieldPath,
+  getDoc,
+  increment,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+  type WriteBatch,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import { aggregateIngredients, normalizeName, parseIngredient, type AggregatedIngredient } from '../lib/ingredients';
+import { MEMBER_COLORS, seedRecipes } from '../lib/seed';
+import type {
+  AgendaItem,
+  Contribution,
+  Ingredient,
+  Member,
+  MenuEntry,
+  Quotas,
+  Recipe,
+  ShoppingItem,
+  Slot,
+} from '../lib/types';
+
+/* ------------------------------------------------------------------ */
+/* Erreurs d'écriture                                                  */
+/* ------------------------------------------------------------------ */
+
+// Les écritures ne sont pas attendues : Firestore les applique tout de suite en local
+// (même hors connexion) et les envoie dès que le réseau revient. On remonte seulement les erreurs.
+type ErrorListener = (message: string) => void;
+const errorListeners = new Set<ErrorListener>();
+
+export function onWriteError(listener: ErrorListener): () => void {
+  errorListeners.add(listener);
+  return () => errorListeners.delete(listener);
+}
+
+function describe(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  if (code.includes('permission-denied')) return "Action refusée : vous n'avez pas accès à ces données.";
+  if (code.includes('unavailable')) return 'Serveur injoignable. Réessayez dans un instant.';
+  return e instanceof Error ? e.message : String(e);
+}
+
+function run(p: Promise<unknown>): void {
+  p.catch((e) => {
+    console.error(e);
+    errorListeners.forEach((l) => l(describe(e)));
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Références                                                          */
+/* ------------------------------------------------------------------ */
+
+const familyRef = (fid: string) => doc(db, 'families', fid);
+const sub = (fid: string, name: string) => collection(db, 'families', fid, name);
+const itemRef = (fid: string, id: string) => doc(db, 'families', fid, 'shopping', id);
+
+export function newId(): string {
+  return doc(collection(db, 'ids')).id;
+}
+
+/** Contexte nécessaire pour toucher à la liste de courses. */
+export interface ShopCtx {
+  fid: string;
+  uid: string;
+  itemsById: Map<string, ShoppingItem>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Famille                                                             */
+/* ------------------------------------------------------------------ */
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function makeJoinCode(): string {
+  const a = new Uint32Array(6);
+  crypto.getRandomValues(a);
+  return Array.from(a, (n) => CODE_ALPHABET[n % CODE_ALPHABET.length]).join('');
+}
+
+export function normalizeCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+const DEFAULT_QUOTAS: Quotas = { sport: 2, stretch: 1 };
+
+export async function createFamily(user: User, familyName: string, myName: string, withSamples: boolean) {
+  const ref = doc(collection(db, 'families'));
+  const code = makeJoinCode();
+  const me: Member = { id: user.uid, name: myName, color: MEMBER_COLORS[0], uid: user.uid, quotas: DEFAULT_QUOTAS };
+  await setDoc(ref, {
+    name: familyName,
+    joinCode: code,
+    memberUids: [user.uid],
+    members: { [user.uid]: me },
+    aisleMemory: {},
+    createdAt: serverTimestamp(),
+  });
+  await setDoc(doc(db, 'invites', code), { familyId: ref.id, createdAt: serverTimestamp() });
+  if (withSamples) {
+    const batch = writeBatch(db);
+    for (const r of seedRecipes()) {
+      batch.set(doc(sub(ref.id, 'recipes')), { ...r, createdBy: user.uid, updatedAt: serverTimestamp() });
+    }
+    await batch.commit();
+  }
+  await setDoc(doc(db, 'users', user.uid), { familyId: ref.id }, { merge: true });
+  return ref.id;
+}
+
+export async function joinFamily(user: User, rawCode: string, myName: string) {
+  const code = normalizeCode(rawCode);
+  if (code.length !== 6) throw new Error('Le code contient 6 caractères.');
+  const invite = await getDoc(doc(db, 'invites', code));
+  if (!invite.exists()) throw new Error('Code inconnu. Vérifiez les 6 caractères.');
+  const fid = invite.data().familyId as string;
+  const me: Member = { id: user.uid, name: myName, color: MEMBER_COLORS[1], uid: user.uid, quotas: DEFAULT_QUOTAS };
+  try {
+    await updateDoc(familyRef(fid), {
+      memberUids: arrayUnion(user.uid),
+      [`members.${user.uid}`]: me,
+      joinWith: code,
+    });
+  } catch (e) {
+    throw new Error(`Impossible de rejoindre cette famille (${describe(e)})`);
+  }
+  await setDoc(doc(db, 'users', user.uid), { familyId: fid }, { merge: true });
+  return fid;
+}
+
+export function renameFamily(fid: string, name: string) {
+  run(updateDoc(familyRef(fid), { name }));
+}
+
+export function saveMember(fid: string, member: Member) {
+  run(updateDoc(familyRef(fid), new FieldPath('members', member.id), member));
+}
+
+export function addChildProfile(fid: string, name: string, color: string) {
+  const member: Member = { id: newId(), name, color, uid: null, quotas: { sport: 0, stretch: 0 } };
+  saveMember(fid, member);
+}
+
+export function removeProfile(fid: string, memberId: string) {
+  run(updateDoc(familyRef(fid), new FieldPath('members', memberId), deleteField()));
+}
+
+/** Retient le rayon choisi pour un produit : les prochaines fois, il sera deviné juste. */
+export function rememberAisles(fid: string, choices: Record<string, string>) {
+  const entries = Object.entries(choices);
+  if (!entries.length) return;
+  const args: unknown[] = [];
+  for (const [name, aisle] of entries) args.push(new FieldPath('aisleMemory', normalizeName(name)), aisle);
+  const [first, firstValue, ...rest] = args;
+  run(updateDoc(familyRef(fid), first as FieldPath, firstValue, ...rest));
+}
+
+/* ------------------------------------------------------------------ */
+/* Recettes                                                            */
+/* ------------------------------------------------------------------ */
+
+export function saveRecipe(fid: string, uid: string, recipe: Omit<Recipe, 'id'> & { id?: string }): string {
+  const { id, ...data } = recipe;
+  const ref = id ? doc(sub(fid, 'recipes'), id) : doc(sub(fid, 'recipes'));
+  run(setDoc(ref, { ...data, createdBy: data.createdBy ?? uid, updatedAt: serverTimestamp() }));
+  return ref.id;
+}
+
+export function deleteRecipe(fid: string, id: string) {
+  const batch = writeBatch(db);
+  batch.delete(doc(sub(fid, 'recipes'), id));
+  run(batch.commit());
+}
+
+/* ------------------------------------------------------------------ */
+/* Liste de courses                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ajoute des quantités à la liste. Un article déjà coché (donc acheté) repart de zéro,
+ * sinon les quantités s'additionnent. Les incréments sont atomiques côté serveur :
+ * deux téléphones peuvent ajouter en même temps sans s'écraser.
+ */
+function addToShopping(batch: WriteBatch, ctx: ShopCtx, aggs: AggregatedIngredient[], source: string | null): Contribution[] {
+  return aggs.map((a) => {
+    const ref = itemRef(ctx.fid, a.id);
+    const existing = ctx.itemsById.get(a.id);
+    const meta = { updatedAt: serverTimestamp(), updatedBy: ctx.uid };
+    if (existing && (existing.checked || existing.refs <= 0)) {
+      const gen = newId();
+      batch.set(ref, {
+        key: a.key,
+        name: existing.name || a.name,
+        unit: a.unit,
+        qty: a.qty,
+        refs: 1,
+        aisle: existing.aisle || a.aisle,
+        checked: false,
+        sources: source ? [source] : [],
+        gen,
+        ...meta,
+      });
+      return { itemId: a.id, qty: a.qty, gen };
+    }
+    batch.set(
+      ref,
+      {
+        key: a.key,
+        name: existing?.name || a.name,
+        unit: a.unit,
+        aisle: existing?.aisle || a.aisle,
+        qty: increment(a.qty),
+        refs: increment(1),
+        checked: false,
+        ...(source ? { sources: arrayUnion(source) } : {}),
+        ...meta,
+      },
+      { merge: true },
+    );
+    return { itemId: a.id, qty: a.qty, gen: existing?.gen ?? null };
+  });
+}
+
+/** Retire ce qu'une recette avait ajouté, sauf si l'article a déjà été acheté ou remis à zéro. */
+function removeFromShopping(batch: WriteBatch, ctx: ShopCtx, contrib: Contribution[], source: string | null) {
+  for (const c of contrib) {
+    const item = ctx.itemsById.get(c.itemId);
+    if (!item || item.checked) continue;
+    if ((item.gen ?? null) !== (c.gen ?? null)) continue;
+    batch.set(
+      itemRef(ctx.fid, c.itemId),
+      {
+        qty: increment(-c.qty),
+        refs: increment(-1),
+        ...(source ? { sources: arrayRemove(source) } : {}),
+        updatedAt: serverTimestamp(),
+        updatedBy: ctx.uid,
+      },
+      { merge: true },
+    );
+  }
+}
+
+export function addManualItem(ctx: ShopCtx, text: string, aisleMemory?: Record<string, string>): Ingredient | null {
+  const ing = parseIngredient(text, aisleMemory);
+  if (!ing) return null;
+  const batch = writeBatch(db);
+  addToShopping(batch, ctx, aggregateIngredients([ing]), null);
+  run(batch.commit());
+  return ing;
+}
+
+export function setItemChecked(fid: string, uid: string, item: ShoppingItem, checked: boolean) {
+  run(setDoc(itemRef(fid, item.id), { checked, updatedAt: serverTimestamp(), updatedBy: uid }, { merge: true }));
+}
+
+export function updateItem(fid: string, uid: string, item: ShoppingItem, patch: Partial<Pick<ShoppingItem, 'name' | 'qty' | 'unit' | 'aisle'>>) {
+  run(setDoc(itemRef(fid, item.id), { ...patch, updatedAt: serverTimestamp(), updatedBy: uid }, { merge: true }));
+  if (patch.aisle && patch.aisle !== item.aisle) rememberAisles(fid, { [patch.name ?? item.name]: patch.aisle });
+}
+
+export function deleteItems(fid: string, ids: string[]) {
+  if (!ids.length) return;
+  const batch = writeBatch(db);
+  ids.forEach((id) => batch.delete(itemRef(fid, id)));
+  run(batch.commit());
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu de la semaine                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Ajoute une recette au menu de la semaine et ses ingrédients à la liste de courses. */
+export function addRecipeToWeek(ctx: ShopCtx, week: string, recipe: Recipe, servings: number): { entryId: string; count: number } {
+  const batch = writeBatch(db);
+  const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
+  const aggs = aggregateIngredients(recipe.ingredients, factor);
+  const contrib = addToShopping(batch, ctx, aggs, recipe.name);
+  const entryRef = doc(sub(ctx.fid, 'menu'));
+  batch.set(entryRef, {
+    week,
+    recipeId: recipe.id,
+    recipeName: recipe.name,
+    servings,
+    contrib,
+    createdAt: serverTimestamp(),
+    createdBy: ctx.uid,
+  });
+  run(batch.commit());
+  return { entryId: entryRef.id, count: aggs.length };
+}
+
+/** Retire une entrée du menu, ses placements dans l'agenda et ses ingrédients non encore achetés. */
+export function removeMenuEntry(ctx: ShopCtx, entry: MenuEntry, agenda: AgendaItem[], otherEntries: MenuEntry[]) {
+  const batch = writeBatch(db);
+  batch.delete(doc(sub(ctx.fid, 'menu'), entry.id));
+  agenda.filter((a) => a.menuEntryId === entry.id).forEach((a) => batch.delete(doc(sub(ctx.fid, 'agenda'), a.id)));
+  const stillUsed = otherEntries.some((e) => e.id !== entry.id && e.recipeName === entry.recipeName);
+  removeFromShopping(batch, ctx, entry.contrib ?? [], stillUsed ? null : entry.recipeName);
+  run(batch.commit());
+}
+
+/* ------------------------------------------------------------------ */
+/* Agenda                                                              */
+/* ------------------------------------------------------------------ */
+
+export function addAgendaItem(fid: string, uid: string, item: Omit<AgendaItem, 'id'>) {
+  const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined));
+  run(setDoc(doc(sub(fid, 'agenda')), { ...clean, createdAt: serverTimestamp(), createdBy: uid }));
+}
+
+export function setAgendaDone(fid: string, id: string, done: boolean) {
+  run(updateDoc(doc(sub(fid, 'agenda'), id), { done }));
+}
+
+export function deleteAgendaItem(fid: string, id: string) {
+  const batch = writeBatch(db);
+  batch.delete(doc(sub(fid, 'agenda'), id));
+  run(batch.commit());
+}
+
+export function placeMeal(fid: string, uid: string, week: string, date: string, slot: Slot, entry: MenuEntry) {
+  addAgendaItem(fid, uid, { week, date, slot, kind: 'meal', menuEntryId: entry.id, recipeId: entry.recipeId });
+}

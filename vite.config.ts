@@ -1,0 +1,44 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// VITE_BASE permet de publier dans un sous-dossier (ex. GitHub Pages : /mon-depot/).
+const base = process.env.VITE_BASE || '/';
+
+export default defineConfig({
+  base,
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        name: 'Notre semaine',
+        short_name: 'Notre semaine',
+        description: 'Recettes, menu de la semaine, courses partagées et défis sport en famille.',
+        lang: 'fr',
+        theme_color: '#2E7D5B',
+        background_color: '#F7F6F2',
+        display: 'standalone',
+        orientation: 'portrait',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        navigateFallbackDenylist: [/^\/__/],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Polices cyrilliques et vietnamiennes inutiles hors ligne.
+        globIgnores: ['**/*cyrillic*', '**/*vietnamese*'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
+    }),
+  ],
+  // Firebase pèse l'essentiel du code : un seul fichier, mis en cache par le service worker.
+  build: { chunkSizeWarningLimit: 1200 },
+  test: {
+    include: ['tests/**/*.test.ts'],
+  },
+});

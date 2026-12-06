@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { memberProgress } from '../src/lib/stars';
+import type { AgendaItem, Member } from '../src/lib/types';
+import { shiftWeek, weekDays, weekIdOf, weekRangeLabel } from '../src/lib/week';
+
+describe('semaines ISO', () => {
+  it('calcule la semaine', () => {
+    expect(weekIdOf(new Date(2026, 11, 6))).toBe('2026-W49'); // dimanche
+    expect(weekIdOf(new Date(2026, 11, 7))).toBe('2026-W50'); // lundi
+    expect(weekIdOf(new Date(2027, 0, 1))).toBe('2026-W53');
+    expect(weekIdOf(new Date(2025, 11, 29))).toBe('2026-W01');
+  });
+
+  it('liste les jours', () => {
+    const days = weekDays('2026-W50');
+    expect(days[0].key).toBe('2026-12-07');
+    expect(days[6].key).toBe('2026-12-13');
+    expect(days[0].short).toBe('Lun');
+  });
+
+  it('navigue entre semaines et années', () => {
+    expect(shiftWeek('2026-W50', 1)).toBe('2026-W51');
+    expect(shiftWeek('2026-W53', 1)).toBe('2027-W01');
+    expect(shiftWeek('2027-W01', -1)).toBe('2026-W53');
+  });
+
+  it('affiche la période', () => {
+    expect(weekRangeLabel('2026-W50')).toBe('7 – 13 déc.');
+    expect(weekRangeLabel('2026-W53')).toBe('28 déc. – 3 janv.');
+  });
+});
+
+describe('étoiles', () => {
+  const member: Member = { id: 'a', name: 'A', color: '#000', quotas: { sport: 2, stretch: 1 } };
+  const item = (kind: AgendaItem['kind'], done: boolean): AgendaItem => ({
+    id: Math.random().toString(),
+    week: '2026-W50',
+    date: '2026-12-07',
+    slot: 'matin',
+    kind,
+    memberId: 'a',
+    done,
+  });
+
+  it('compte les séances faites, plafonnées au quota', () => {
+    const p = memberProgress(member, [item('sport', true), item('sport', true), item('sport', true), item('stretch', false)]);
+    expect(p.stars).toBe(2);
+    expect(p.maxStars).toBe(3);
+    expect(p.stretchPlanned).toBe(1);
+  });
+});

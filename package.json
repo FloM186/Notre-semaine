@@ -1,0 +1,38 @@
+{
+  "name": "notre-semaine",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Appli familiale : recettes, menu de la semaine, liste de courses partagée et défis sport.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -b",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-famille",
+    "deploy": "npm run build && firebase deploy --only hosting,firestore",
+    "test:rules": "vitest run --config vitest.rules.config.ts",
+    "test:e2e": "node scripts/e2e.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "firebase": "^13.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.0"
+  }
+}

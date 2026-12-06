@@ -1,0 +1,229 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { onWriteError } from '../data/actions';
+import { CloseIcon, MinusIcon, PlusIcon } from './Icons';
+
+/* ------------------------------------------------------------------ */
+/* Feuille (bottom sheet)                                              */
+/* ------------------------------------------------------------------ */
+
+export function Sheet({
+  title,
+  subtitle,
+  onClose,
+  children,
+  tall,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  tall?: boolean;
+}) {
+  const titleId = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const node = ref.current;
+    node?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current();
+    };
+    node?.addEventListener('keydown', onKey);
+    return () => {
+      node?.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
+  }, []);
+
+  return (
+    <div
+      className="sheet-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={ref}
+        className={`sheet${tall ? ' tall' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <div className="sheet-head">
+          <div>
+            <h2 id={titleId}>{title}</h2>
+            {subtitle && <div className="sub" style={{ fontSize: 14, marginTop: 2 }}>{subtitle}</div>}
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer">
+            <CloseIcon />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Toast                                                               */
+/* ------------------------------------------------------------------ */
+
+interface ToastData {
+  id: number;
+  message: string;
+  error?: boolean;
+  action?: { label: string; run: () => void };
+}
+
+const ToastCtx = createContext<(message: string, action?: ToastData['action']) => void>(() => {});
+
+export function useToast() {
+  return useContext(ToastCtx);
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  const show = useCallback((message: string, action?: ToastData['action'], error = false) => {
+    window.clearTimeout(timer.current);
+    setToast({ id: Date.now(), message, action, error });
+    timer.current = window.setTimeout(() => setToast(null), action ? 5000 : 2800);
+  }, []);
+
+  useEffect(() => onWriteError((m) => show(m, undefined, true)), [show]);
+
+  const api = useCallback((message: string, action?: ToastData['action']) => show(message, action), [show]);
+
+  return (
+    <ToastCtx.Provider value={api}>
+      {children}
+      <div aria-live="polite" role="status">
+        {toast && (
+          <div key={toast.id} className={`toast${toast.error ? ' error' : ''}`}>
+            <span>{toast.message}</span>
+            {toast.action && (
+              <button
+                onClick={() => {
+                  toast.action?.run();
+                  setToast(null);
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bouton à confirmer d'un second appui                                */
+/* ------------------------------------------------------------------ */
+
+export function ConfirmButton({
+  label,
+  confirmLabel,
+  onConfirm,
+  className = 'btn btn-danger',
+  ariaLabel,
+  children,
+}: {
+  label?: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  className?: string;
+  ariaLabel?: string;
+  children?: ReactNode;
+}) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(false), 3500);
+    return () => window.clearTimeout(t);
+  }, [armed]);
+  return (
+    <button
+      className={`${className}${armed ? ' btn-armed' : ''}`}
+      aria-label={armed ? confirmLabel : ariaLabel}
+      onClick={() => {
+        if (armed) {
+          setArmed(false);
+          onConfirm();
+        } else setArmed(true);
+      }}
+    >
+      {armed ? confirmLabel : children ?? label}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Compteur − / +                                                      */
+/* ------------------------------------------------------------------ */
+
+export function Stepper({
+  value,
+  min = 0,
+  max = 99,
+  onChange,
+  label,
+  suffix,
+}: {
+  value: number;
+  min?: number;
+  max?: number;
+  onChange: (v: number) => void;
+  label: string;
+  suffix?: string;
+}) {
+  return (
+    <div className="stepper" role="group" aria-label={label}>
+      <button className="icon-btn" aria-label={`Moins : ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
+        <MinusIcon size={18} />
+      </button>
+      <output aria-live="polite">
+        {value}
+        {suffix ? ` ${suffix}` : ''}
+      </output>
+      <button className="icon-btn" aria-label={`Plus : ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
+        <PlusIcon size={18} />
+      </button>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Divers                                                              */
+/* ------------------------------------------------------------------ */
+
+export function useLocalState<T extends string>(key: string, initial: T): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => (localStorage.getItem(key) as T | null) ?? initial);
+  const set = useCallback(
+    (v: T) => {
+      localStorage.setItem(key, v);
+      setValue(v);
+    },
+    [key],
+  );
+  return [value, set];
+}
+
+export function initials(name: string): string {
+  return name.trim().charAt(0).toUpperCase() || '?';
+}

@@ -1,0 +1,205 @@
+import type { User } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { auth, db } from '../firebase';
+import type { AgendaItem, Family, Member, MenuEntry, Recipe, ShoppingItem } from '../lib/types';
+import { weekIdOf } from '../lib/week';
+import { deleteItems, type ShopCtx } from './actions';
+
+/* ------------------------------------------------------------------ */
+/* Connexion                                                           */
+/* ------------------------------------------------------------------ */
+
+/** undefined = en cours de chargement, null = déconnecté. */
+export function useAuthUser(): User | null | undefined {
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
+  return user;
+}
+
+/** Famille associée au compte. undefined = chargement, null = aucune. */
+export function useFamilyId(uid: string): string | null | undefined {
+  const [fid, setFid] = useState<string | null | undefined>(undefined);
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, 'users', uid),
+        (snap) => setFid((snap.data()?.familyId as string | undefined) ?? null),
+        () => setFid(null),
+      ),
+    [uid],
+  );
+  return fid;
+}
+
+/* ------------------------------------------------------------------ */
+/* Données de la famille                                               */
+/* ------------------------------------------------------------------ */
+
+export type SyncState = 'ok' | 'pending' | 'offline';
+
+export interface FamilyData {
+  user: User;
+  fid: string;
+  family: Family;
+  me: Member;
+  members: Member[];
+  recipes: Recipe[];
+  recipesById: Map<string, Recipe>;
+  items: ShoppingItem[];
+  shopSync: SyncState;
+  week: string;
+  setWeek: (w: string) => void;
+  menu: MenuEntry[];
+  agenda: AgendaItem[];
+  shop: ShopCtx;
+}
+
+const Ctx = createContext<FamilyData | null>(null);
+
+export function useFamily(): FamilyData {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useFamily hors de FamilyProvider');
+  return v;
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
+}
+
+type Status = 'loading' | 'ready' | 'denied';
+
+export function FamilyProvider({
+  user,
+  fid,
+  children,
+  fallback,
+  denied,
+}: {
+  user: User;
+  fid: string;
+  children: ReactNode;
+  fallback: ReactNode;
+  denied: ReactNode;
+}) {
+  const [family, setFamily] = useState<Family | null>(null);
+  const [status, setStatus] = useState<Status>('loading');
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [pending, setPending] = useState(false);
+  const [week, setWeek] = useState(() => weekIdOf(new Date()));
+  const [menu, setMenu] = useState<MenuEntry[]>([]);
+  const [agenda, setAgenda] = useState<AgendaItem[]>([]);
+  const online = useOnline();
+
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, 'families', fid),
+        (snap) => {
+          if (!snap.exists()) {
+            if (!snap.metadata.fromCache) setStatus('denied');
+            return;
+          }
+          setFamily({ id: snap.id, ...(snap.data() as Omit<Family, 'id'>) });
+          setStatus('ready');
+        },
+        () => setStatus('denied'),
+      ),
+    [fid],
+  );
+
+  useEffect(
+    () =>
+      onSnapshot(collection(db, 'families', fid, 'recipes'), (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Recipe, 'id'>) }));
+        list.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+        setRecipes(list);
+      }),
+    [fid],
+  );
+
+  useEffect(
+    () =>
+      onSnapshot(collection(db, 'families', fid, 'shopping'), { includeMetadataChanges: true }, (snap) => {
+        setItems(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ShoppingItem, 'id'>) })));
+        setPending(snap.metadata.hasPendingWrites);
+      }),
+    [fid],
+  );
+
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'families', fid, 'menu'), where('week', '==', week)), (snap) => {
+        setMenu(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<MenuEntry, 'id'>) })));
+      }),
+    [fid, week],
+  );
+
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'families', fid, 'agenda'), where('week', '==', week)), (snap) => {
+        setAgenda(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AgendaItem, 'id'>) })));
+      }),
+    [fid, week],
+  );
+
+  // Ménage : un article dont plus aucune recette ni ajout manuel n'a besoin disparaît.
+  const cleaning = useRef(new Set<string>());
+  useEffect(() => {
+    const stale = items.filter((i) => !(i.refs > 0) && !cleaning.current.has(i.id)).map((i) => i.id);
+    if (stale.length) {
+      stale.forEach((id) => cleaning.current.add(id));
+      deleteItems(fid, stale);
+    }
+  }, [items, fid]);
+
+  const value = useMemo<FamilyData | null>(() => {
+    if (!family) return null;
+    const members = Object.values(family.members ?? {}).sort((a, b) => {
+      if (Boolean(a.uid) !== Boolean(b.uid)) return a.uid ? -1 : 1;
+      return a.name.localeCompare(b.name, 'fr');
+    });
+    const me = family.members?.[user.uid] ?? {
+      id: user.uid,
+      name: user.displayName ?? 'Moi',
+      color: '#3B7FC4',
+      uid: user.uid,
+      quotas: { sport: 2, stretch: 1 },
+    };
+    const visible = items.filter((i) => i.refs > 0 && i.name);
+    const itemsById = new Map(items.map((i) => [i.id, i]));
+    return {
+      user,
+      fid,
+      family,
+      me,
+      members,
+      recipes,
+      recipesById: new Map(recipes.map((r) => [r.id, r])),
+      items: visible,
+      shopSync: !online ? 'offline' : pending ? 'pending' : 'ok',
+      week,
+      setWeek,
+      menu,
+      agenda,
+      shop: { fid, uid: user.uid, itemsById },
+    };
+  }, [family, user, fid, recipes, items, pending, online, week, menu, agenda]);
+
+  if (status === 'denied') return <>{denied}</>;
+  if (!value) return <>{fallback}</>;
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

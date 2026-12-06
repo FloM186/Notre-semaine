@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Règles de sécurité : seules les personnes membres d'une famille
+// peuvent lire et modifier ses données.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(familyId) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberUids;
+    }
+
+    // Profil de connexion : retient la famille de l'utilisateur.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Code d'invitation -> famille. Lisible un par un (pas de liste) par toute personne connectée.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if isMember(request.resource.data.familyId);
+      allow delete: if isMember(resource.data.familyId);
+    }
+
+    match /families/{familyId} {
+      allow create: if signedIn()
+        && request.resource.data.memberUids == [request.auth.uid];
+
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      // Un membre peut tout modifier. Une personne extérieure peut seulement
+      // s'ajouter elle-même, et seulement si elle connaît le code d'invitation.
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.memberUids
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members', 'joinWith'])
+          && request.resource.data.joinWith == resource.data.joinCode
+          && request.resource.data.memberUids == resource.data.memberUids.concat([request.auth.uid])
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.members[request.auth.uid].uid == request.auth.uid
+        )
+      );
+
+      allow delete: if false;
+
+      // Recettes, menu, agenda, liste de courses…
+      match /{collection}/{docId} {
+        allow read, write: if isMember(familyId);
+      }
+    }
+  }
+}

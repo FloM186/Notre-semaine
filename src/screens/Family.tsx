@@ -1,0 +1,153 @@
+import { signOut } from 'firebase/auth';
+import { useState } from 'react';
+import { addChildProfile, removeProfile, renameFamily, saveMember } from '../data/actions';
+import { useFamily } from '../data/store';
+import { auth } from '../firebase';
+import { MEMBER_COLORS } from '../lib/seed';
+import type { Member } from '../lib/types';
+import { ShareIcon } from '../ui/Icons';
+import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
+import { useInstallPrompt } from '../ui/install';
+
+export function FamilySheet({ onClose }: { onClose: () => void }) {
+  const { family, fid, members, me } = useFamily();
+  const toast = useToast();
+  const [familyName, setFamilyName] = useState(family.name);
+  const [childName, setChildName] = useState('');
+  const install = useInstallPrompt();
+
+  const shareText = `Rejoins « ${family.name} » sur Notre semaine : ${location.origin}${import.meta.env.BASE_URL}?code=${family.joinCode} (code : ${family.joinCode})`;
+
+  return (
+    <Sheet title="Famille et réglages" onClose={onClose} tall>
+      <label className="field">
+        Nom de la famille
+        <input
+          className="input"
+          value={familyName}
+          onChange={(e) => setFamilyName(e.target.value)}
+          onBlur={() => familyName.trim() && familyName !== family.name && renameFamily(fid, familyName.trim())}
+        />
+      </label>
+
+      <div className="card stack">
+        <div style={{ fontWeight: 800 }}>Inviter quelqu’un</div>
+        <p className="hint">Sur l’autre téléphone : ouvrir l’appli, se connecter, choisir « Rejoindre » et saisir ce code.</p>
+        <div className="code" aria-label={`Code d’invitation : ${family.joinCode.split('').join(' ')}`}>
+          {family.joinCode}
+        </div>
+        <div className="row">
+          {'share' in navigator && (
+            <button className="btn grow" onClick={() => navigator.share({ title: 'Notre semaine', text: shareText }).catch(() => {})}>
+              <ShareIcon size={20} />
+              Partager
+            </button>
+          )}
+          <button
+            className="btn grow"
+            onClick={() =>
+              navigator.clipboard
+                .writeText(shareText)
+                .then(() => toast('Invitation copiée'))
+                .catch(() => toast('Copie impossible : notez le code'))
+            }
+          >
+            Copier
+          </button>
+        </div>
+      </div>
+
+      <div className="section-title">Membres et objectifs de la semaine</div>
+      {members.map((m) => (
+        <MemberEditor key={m.id} member={m} isMe={m.id === me.id} />
+      ))}
+
+      <form
+        className="card stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = childName.trim();
+          if (!n) return;
+          addChildProfile(fid, n, MEMBER_COLORS[members.length % MEMBER_COLORS.length]);
+          setChildName('');
+          toast(`Profil « ${n} » ajouté`);
+        }}
+      >
+        <label className="field">
+          Ajouter un enfant (profil sans compte)
+          <input className="input" value={childName} onChange={(e) => setChildName(e.target.value)} placeholder="Prénom" />
+        </label>
+        <button className="btn" type="submit" disabled={!childName.trim()}>
+          Ajouter le profil
+        </button>
+      </form>
+
+      <div className="card stack">
+        <div style={{ fontWeight: 800 }}>Installer sur le téléphone</div>
+        {install ? (
+          <button className="btn btn-primary" onClick={install}>
+            Installer l’appli
+          </button>
+        ) : (
+          <p className="hint">
+            Dans Chrome : menu ⋮ puis « Ajouter à l’écran d’accueil ». Dans Samsung Internet : menu ≡ puis « Ajouter la page à » → « Écran d’accueil ».
+          </p>
+        )}
+      </div>
+
+      <button className="btn btn-block" onClick={() => signOut(auth)}>
+        Se déconnecter
+      </button>
+    </Sheet>
+  );
+}
+
+function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
+  const { fid } = useFamily();
+  const [name, setName] = useState(member.name);
+  const save = (patch: Partial<Member>) => saveMember(fid, { ...member, ...patch });
+
+  return (
+    <div className="card stack">
+      <div className="row">
+        <span className="avatar" style={{ background: member.color }}>
+          {initials(member.name)}
+        </span>
+        <label className="grow">
+          <span className="sr-only">Prénom</span>
+          <input
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => name.trim() && name !== member.name && save({ name: name.trim() })}
+          />
+        </label>
+      </div>
+      <div className="sub">{isMe ? 'Vous' : member.uid ? 'Compte connecté' : 'Profil sans compte'}</div>
+      <div className="swatches" role="radiogroup" aria-label={`Couleur de ${member.name}`}>
+        {MEMBER_COLORS.map((c, k) => (
+          <button
+            key={c}
+            className="swatch"
+            role="radio"
+            aria-checked={member.color === c}
+            aria-label={`Couleur ${k + 1}`}
+            style={{ background: c, width: 36, height: 36 }}
+            onClick={() => save({ color: c })}
+          />
+        ))}
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontWeight: 700 }}>Sport / semaine</span>
+        <Stepper value={member.quotas?.sport ?? 0} max={7} label={`Séances de sport de ${member.name}`} onChange={(v) => save({ quotas: { ...member.quotas, sport: v } })} />
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontWeight: 700 }}>Étirements / semaine</span>
+        <Stepper value={member.quotas?.stretch ?? 0} max={7} label={`Séances d’étirements de ${member.name}`} onChange={(v) => save({ quotas: { ...member.quotas, stretch: v } })} />
+      </div>
+      {!member.uid && (
+        <ConfirmButton label="Supprimer ce profil" confirmLabel="Confirmer la suppression" onConfirm={() => removeProfile(fid, member.id)} />
+      )}
+    </div>
+  );
+}

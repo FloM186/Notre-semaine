@@ -1,0 +1,106 @@
+# Notre semaine
+
+Appli familiale pour smartphone : catalogue de recettes, menu de la semaine, liste de courses partagée en direct et défis sport avec étoiles.
+
+C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android depuis Chrome ou Samsung Internet, sans passer par le Play Store. Les données sont dans Firebase (Firestore), avec la connexion par compte Google. Le forfait gratuit Spark suffit largement pour une famille : 50 000 lectures et 20 000 écritures par jour, sans carte bancaire.
+
+## Ce que fait la V1
+
+- **Recettes** : tuiles colorées. Un appui ajoute la recette au menu de la semaine choisie, et ses ingrédients partent dans les courses. Un bouton « Annuler » rattrape un appui par erreur. On crée une recette en texte libre (« 400 g pâtes », « 2 boîtes de pois chiches », « ½ citron »). L'appli reconnaît les quantités et devine le rayon. Le nombre de personnes est réglable et les quantités suivent.
+- **Semaine** : 7 jours × matin, midi, après-midi, soir. Dans chaque créneau, on place un repas du menu, une séance de sport, des étirements ou une tâche, pour une personne ou pour tout le monde.
+- **Courses** : la liste est partagée en temps réel et rangée par rayon. Les quantités s'additionnent (2 recettes avec 1 oignon donnent ×2 oignons), et les articles cochés descendent dans « Dans le panier ». On peut aussi ajouter un article à la main. Retirer une recette du menu retire ses ingrédients pas encore achetés. Tout marche **hors connexion** et se resynchronise au retour du réseau.
+- **Sport** : chaque personne a un objectif hebdomadaire, par défaut 2 séances de sport et 1 d'étirements. Une étoile par séance marquée « faite », dans la limite de l'objectif. Un score famille s'affiche dans l'en-tête.
+- **Famille** : invitation par code à 6 caractères, profils enfants sans compte, objectifs, couleurs et installation sur le téléphone.
+
+## Mise en route (environ 20 minutes, une seule fois)
+
+### 1. Créer le projet Firebase (gratuit)
+
+1. Aller sur <https://console.firebase.google.com>, puis **Créer un projet**, par exemple `notre-semaine`. Google Analytics n'est pas nécessaire.
+2. **Authentication** : cliquer sur **Commencer**, choisir **Google** comme méthode de connexion, l'activer, renseigner l'e-mail d'assistance, puis **Enregistrer**.
+3. **Firestore Database** : cliquer sur **Créer une base de données**, choisir l'édition Standard et un emplacement européen (par exemple `europe-west9`, Paris), puis le **mode production**.
+4. Dans Firestore, onglet **Règles** : remplacer le contenu par celui du fichier [`firestore.rules`](firestore.rules), puis **Publier**. Sans cette étape, l'appli est refusée partout. C'est normal : la base est fermée par défaut.
+5. Ouvrir **Paramètres du projet** (roue dentée), section **Vos applications**, cliquer sur l'icône **Web `</>`**, donner un nom, puis **Enregistrer l'application**. Garder sous la main les valeurs `apiKey`, `authDomain`, `projectId`, `appId` et `messagingSenderId`. Elles ne sont pas secrètes : ce sont les règles Firestore qui protègent les données.
+
+### 2. Publier l'appli : option A, sans rien installer (GitHub Pages)
+
+1. Créer un dépôt GitHub, par exemple `notre-semaine`, et y mettre ce code. Le dépôt doit être public pour que GitHub Pages soit gratuit.
+2. Dans le dépôt, ouvrir **Settings > Pages**, puis choisir **Source : GitHub Actions**.
+3. Ouvrir **Settings > Secrets and variables > Actions**, onglet **Variables**, et créer les 5 variables `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` et `VITE_FIREBASE_MESSAGING_SENDER_ID` avec les valeurs de l'étape 1.5.
+4. Dans Firebase, ouvrir **Authentication > Paramètres > Domaines autorisés** et ajouter `votre-pseudo.github.io`.
+5. Relancer le workflow (onglet **Actions**, puis **Déploiement GitHub Pages** et **Run workflow**). L'appli est en ligne sur `https://votre-pseudo.github.io/notre-semaine/`.
+
+### 2 bis. Publier l'appli : option B, depuis un ordinateur (Firebase Hosting)
+
+Prérequis : [Node.js](https://nodejs.org) 24 ou plus.
+
+```bash
+npm install
+cp .env.example .env.local   # puis coller les valeurs de l'étape 1.5
+npm install -g firebase-tools
+firebase login
+firebase use --add            # choisir le projet créé à l'étape 1
+npm run deploy                # publie l'appli ET les règles Firestore
+```
+
+L'appli est en ligne sur `https://<id-du-projet>.web.app`. Ce domaine est autorisé d'office pour la connexion Google.
+
+### 3. Installer sur les téléphones
+
+1. Sur le premier téléphone, ouvrir l'adresse dans Chrome, se connecter avec Google, puis **Créer notre famille**.
+2. Installer l'appli depuis le menu Famille (icône en haut à droite) avec **Installer l'appli**. Sinon, dans Chrome : menu ⋮, puis **Ajouter à l'écran d'accueil**.
+3. Dans le menu Famille, **Partager** ou **Copier** l'invitation. Le lien contient le code.
+4. Sur le second téléphone, ouvrir le lien, se connecter, puis **Rejoindre**. Le code est déjà rempli.
+
+## Développement
+
+```bash
+npm install
+npm run dev          # avec un vrai projet Firebase (.env.local)
+```
+
+Pour travailler sans toucher aux vraies données, il faut utiliser les émulateurs Firebase. Ils demandent Java 11 ou plus et `firebase-tools`.
+
+```bash
+npm run emulators                         # terminal 1
+VITE_USE_EMULATORS=true npm run dev       # terminal 2 : un bouton « Connexion de test » apparaît
+```
+
+Tests :
+
+```bash
+npm test             # unités : lecture des ingrédients, rayons, semaines, étoiles
+npm run test:rules   # règles de sécurité (émulateurs lancés)
+npm run test:e2e     # deux téléphones simulés, Papa et Maman (émulateurs + dev lancés, Playwright installé)
+```
+
+## Organisation du code
+
+```
+src/
+  lib/          logique pure et testée : ingrédients (lecture, unités, rayons), semaines ISO, étoiles, recettes d'exemple
+  data/         Firebase : écritures (actions.ts) et abonnements temps réel (store.tsx)
+  screens/      les écrans : Recettes, Semaine, Courses, Sport, Famille, Accueil
+  ui/           composants communs : feuilles, messages, icônes, installation
+firestore.rules règles de sécurité (seuls les membres d'une famille accèdent à ses données)
+```
+
+Modèle de données Firestore :
+
+```
+users/{uid}                          → famille de l'utilisateur
+invites/{code}                       → code d'invitation → famille
+families/{id}                        → nom, membres (objectifs, couleurs), code, rayons appris
+families/{id}/recipes/{id}           → nom, catégorie, durée, personnes, ingrédients, étapes
+families/{id}/menu/{id}              → recette au menu d'une semaine + ce qu'elle a ajouté aux courses
+families/{id}/agenda/{id}            → élément placé dans un créneau (repas, sport, étirements, tâche)
+families/{id}/shopping/{article}     → un document par article : les quantités s'additionnent de façon atomique
+```
+
+## Pistes pour la suite
+
+- Rappels (« il te manque une séance ») avec Firebase Cloud Messaging, qui est gratuit.
+- Historique des étoiles semaine après semaine et petits badges pour les enfants.
+- Photos de recettes. Le stockage de fichiers Firebase exige le forfait Blaze : il faudrait passer par des images compressées dans Firestore ou un hébergement gratuit externe.
+- Ingrédients « placard » (sel, huile…) qui ne partent pas dans les courses.
+- Publication sur le Play Store : emballage en TWA, 25 $ une seule fois.
