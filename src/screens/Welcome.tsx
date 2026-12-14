@@ -28,8 +28,9 @@ export function SetupMissing() {
       <img className="logo" src={logo} alt="" />
       <h1>Configuration manquante</h1>
       <p className="lead">
-        L’appli ne connaît pas encore votre projet Firebase. Copiez le fichier <code>.env.example</code> en <code>.env.local</code>, collez-y la
-        configuration de votre application web Firebase, puis relancez. Le fichier README explique chaque étape.
+        L’appli ne connaît pas encore votre projet Firebase. Sur GitHub, ajoutez les variables <code>VITE_FIREBASE_…</code> du dépôt (Settings,
+        Secrets and variables, Actions, onglet Variables), puis relancez le déploiement dans l’onglet Actions. En local, renseignez{' '}
+        <code>.env.local</code>. Le fichier README détaille chaque étape.
       </p>
     </main>
   );
