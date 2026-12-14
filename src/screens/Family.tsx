@@ -8,6 +8,7 @@ import type { Member } from '../lib/types';
 import { ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
 import { useInstallPrompt } from '../ui/install';
+import { BackupCard } from './Backup';
 
 export function FamilySheet({ onClose }: { onClose: () => void }) {
   const { family, fid, members, me } = useFamily();
@@ -16,7 +17,7 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
   const [childName, setChildName] = useState('');
   const install = useInstallPrompt();
 
-  const shareText = `Rejoins « ${family.name} » sur Notre semaine : ${location.origin}${import.meta.env.BASE_URL}?code=${family.joinCode} (code : ${family.joinCode})`;
+  const shareText = `Rejoins « ${family.name} » sur Notre semaine : ${location.origin}${import.meta.env.BASE_URL}?rejoindre=${family.joinCode} (code : ${family.joinCode})`;
 
   return (
     <Sheet title="Famille et réglages" onClose={onClose} tall>
@@ -81,6 +82,8 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
           Ajouter le profil
         </button>
       </form>
+
+      <BackupCard />
 
       <div className="card stack">
         <div style={{ fontWeight: 800 }}>Installer sur le téléphone</div>

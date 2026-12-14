@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAutoBackup } from '../data/backup';
 import { useFamily } from '../data/store';
 import { familyProgress } from '../lib/stars';
 import { shiftWeek, weekIdOf, weekNumber, weekRangeLabel } from '../lib/week';
@@ -26,6 +27,7 @@ export function Main() {
   const { stars, max } = familyProgress(members, agenda);
   const toBuy = items.filter((i) => !i.checked).length;
   const current = weekIdOf(new Date());
+  useAutoBackup();
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'recettes', label: 'Recettes', icon: <BookIcon /> },

@@ -13,10 +13,12 @@
     "emulators": "firebase emulators:start --only auth,firestore --project demo-famille",
     "deploy": "npm run build && firebase deploy --only hosting,firestore",
     "test:rules": "vitest run --config vitest.rules.config.ts",
-    "test:e2e": "node scripts/e2e.cjs"
+    "test:e2e": "node scripts/e2e.cjs",
+    "test:e2e-backup": "node scripts/e2e-backup.cjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
+    "fflate": "^0.8.4",
     "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

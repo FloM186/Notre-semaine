@@ -11,6 +11,7 @@ C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android de
 - **Courses** : la liste est partagée en temps réel et rangée par rayon. Les quantités s'additionnent (2 recettes avec 1 oignon donnent ×2 oignons), et les articles cochés descendent dans « Dans le panier ». On peut aussi ajouter un article à la main. Retirer une recette du menu retire ses ingrédients pas encore achetés. Tout marche **hors connexion** et se resynchronise au retour du réseau.
 - **Sport** : chaque personne a un objectif hebdomadaire, par défaut 2 séances de sport et 1 d'étirements. Une étoile par séance marquée « faite », dans la limite de l'objectif. Un score famille s'affiche dans l'en-tête.
 - **Famille** : invitation par code à 6 caractères, profils enfants sans compte, objectifs, couleurs et installation sur le téléphone.
+- **Sauvegarde Obsidian** : chaque recette et chaque semaine deviennent une note Markdown envoyée dans un dossier Dropbox de votre choix, par exemple dans votre coffre Obsidian. Il y a aussi une note d'accueil qui relie tout et un JSON complet pour une restauration future. La sauvegarde est automatique une fois par jour à l'ouverture de l'appli sur le téléphone connecté, ou manuelle. Seuls les fichiers modifiés sont renvoyés. Une copie .zip est aussi téléchargeable.
 
 ## Mise en route (environ 20 minutes, une seule fois)
 
@@ -45,6 +46,20 @@ npm run deploy                # publie l'appli ET les règles Firestore
 
 L'appli est en ligne sur `https://<id-du-projet>.web.app`. Ce domaine est autorisé d'office pour la connexion Google.
 
+### 2 ter. Sauvegarde Dropbox (optionnelle, gratuite, environ 5 minutes)
+
+1. Aller sur <https://www.dropbox.com/developers/apps> et cliquer sur **Create app**.
+2. Choisir **Scoped access**, puis **Full Dropbox** pour pouvoir écrire dans votre coffre Obsidian. Donner un nom unique, par exemple `notre-semaine-famille-dupont`.
+3. Onglet **Permissions** : cocher `files.content.write`, puis **Submit**.
+4. Onglet **Settings** :
+   - dans **OAuth 2 > Redirect URIs**, ajouter l'adresse exacte de l'appli **avec le `/` final**, par exemple `https://votre-pseudo.github.io/notre-semaine/` ou `https://<id-du-projet>.web.app/` ;
+   - laisser **Allow public clients (Implicit Grant & PKCE)** sur *Allow* ;
+   - copier l'**App key**. Elle n'est pas secrète. Ne pas utiliser l'*App secret*.
+5. Renseigner la clé : variable GitHub `VITE_DROPBOX_APP_KEY` (option A) ou ligne `VITE_DROPBOX_APP_KEY=` de `.env.local` (option B), puis republier.
+6. Dans l'appli, menu Famille, carte **Sauvegarde Obsidian (Dropbox)** : indiquer le dossier, par exemple `/Obsidian/Mon coffre/Notre semaine`, puis **Connecter Dropbox**. La première sauvegarde part aussitôt.
+
+Contenu du dossier : `Notre semaine.md` (accueil), `Recettes/*.md`, `Semaines/2026-S51.md`… et `.notre-semaine/sauvegarde.json`. La sauvegarde va de l'appli vers Dropbox : une note modifiée dans Obsidian est réécrite à la sauvegarde suivante. Les autres fichiers du dossier ne sont jamais touchés. La connexion Dropbox reste sur le téléphone qui l'a faite. Le jeton ne quitte pas l'appareil.
+
 ### 3. Installer sur les téléphones
 
 1. Sur le premier téléphone, ouvrir l'adresse dans Chrome, se connecter avec Google, puis **Créer notre famille**.
@@ -72,14 +87,15 @@ Tests :
 npm test             # unités : lecture des ingrédients, rayons, semaines, étoiles
 npm run test:rules   # règles de sécurité (émulateurs lancés)
 npm run test:e2e     # deux téléphones simulés, Papa et Maman (émulateurs + dev lancés, Playwright installé)
+npm run test:e2e-backup   # sauvegarde Dropbox simulée (dev lancé avec VITE_DROPBOX_APP_KEY=test-key)
 ```
 
 ## Organisation du code
 
 ```
 src/
-  lib/          logique pure et testée : ingrédients (lecture, unités, rayons), semaines ISO, étoiles, recettes d'exemple
-  data/         Firebase : écritures (actions.ts) et abonnements temps réel (store.tsx)
+  lib/          logique pure et testée : ingrédients (lecture, unités, rayons), semaines ISO, étoiles, notes Markdown, recettes d'exemple
+  data/         Firebase : écritures (actions.ts), abonnements temps réel (store.tsx) ; Dropbox (dropbox.ts) et sauvegarde (backup.ts)
   screens/      les écrans : Recettes, Semaine, Courses, Sport, Famille, Accueil
   ui/           composants communs : feuilles, messages, icônes, installation
 firestore.rules règles de sécurité (seuls les membres d'une famille accèdent à ses données)
@@ -95,6 +111,7 @@ families/{id}/recipes/{id}           → nom, catégorie, durée, personnes, ing
 families/{id}/menu/{id}              → recette au menu d'une semaine + ce qu'elle a ajouté aux courses
 families/{id}/agenda/{id}            → élément placé dans un créneau (repas, sport, étirements, tâche)
 families/{id}/shopping/{article}     → un document par article : les quantités s'additionnent de façon atomique
+families/{id}/meta/backup            → date, auteur et nombre de notes de la dernière sauvegarde Dropbox
 ```
 
 ## Pistes pour la suite
@@ -103,4 +120,5 @@ families/{id}/shopping/{article}     → un document par article : les quantité
 - Historique des étoiles semaine après semaine et petits badges pour les enfants.
 - Photos de recettes. Le stockage de fichiers Firebase exige le forfait Blaze : il faudrait passer par des images compressées dans Firestore ou un hébergement gratuit externe.
 - Ingrédients « placard » (sel, huile…) qui ne partent pas dans les courses.
+- Restauration depuis le JSON de sauvegarde, et import ponctuel d'une recette écrite dans Obsidian.
 - Publication sur le Play Store : emballage en TWA, 25 $ une seule fois.

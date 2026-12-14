@@ -110,7 +110,7 @@ function EmulatorLogin() {
 
 export function Onboarding({ user, notice }: { user: User; notice?: string }) {
   const firstName = (user.displayName ?? '').split(' ')[0] || (user.email ?? '').split('@')[0];
-  const initialCode = new URLSearchParams(location.search).get('code') ?? '';
+  const initialCode = new URLSearchParams(location.search).get('rejoindre') ?? '';
   const [mode, setMode] = useState<'create' | 'join'>(initialCode ? 'join' : 'create');
   const [myName, setMyName] = useState(firstName);
   const [familyName, setFamilyName] = useState('Notre famille');
