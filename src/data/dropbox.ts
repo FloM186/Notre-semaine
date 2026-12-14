@@ -173,7 +173,7 @@ export function headerSafeJson(value: unknown): string {
   return JSON.stringify(value).replace(/[\u007f-￿]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
 
-export async function uploadFile(path: string, content: string) {
+export async function uploadFile(path: string, content: string | Uint8Array) {
   const token = await accessToken();
   const res = await fetch(`${CONTENT_URL}/files/upload`, {
     method: 'POST',
@@ -182,7 +182,7 @@ export async function uploadFile(path: string, content: string) {
       'Content-Type': 'application/octet-stream',
       'Dropbox-API-Arg': headerSafeJson({ path, mode: 'overwrite', autorename: false, mute: true }),
     },
-    body: new TextEncoder().encode(content),
+    body: (typeof content === 'string' ? new TextEncoder().encode(content) : content) as BodyInit,
   });
   if (res.status === 401) throw new DropboxAuthError('Accès Dropbox refusé : reconnectez Dropbox dans Famille.');
   if (!res.ok) throw new Error(`Dropbox a refusé « ${path} » (${res.status}).`);

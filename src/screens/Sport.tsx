@@ -1,7 +1,8 @@
 import { setAgendaDone } from '../data/actions';
 import { useFamily } from '../data/store';
+import { activityDef, activityLabel } from '../lib/activities';
 import { familyProgress, type MemberProgress } from '../lib/stars';
-import { slotLabel, weekDays } from '../lib/week';
+import { SLOTS, slotLabel, weekDays } from '../lib/week';
 import { CheckIcon, StarIcon } from '../ui/Icons';
 import { initials } from '../ui/kit';
 
@@ -49,58 +50,57 @@ function MemberCard({ p }: { p: MemberProgress }) {
   );
 }
 
+/** Onglet Activités : défis sport (étoiles) et tout ce qui est prévu dans la semaine hors repas. */
 export function SportScreen({ onGoWeek, onOpenFamily }: { onGoWeek: () => void; onOpenFamily: () => void }) {
   const { members, agenda, week, fid, family } = useFamily();
   const { people, stars, max } = familyProgress(members, agenda);
-  const sessions = agenda
-    .filter((a) => a.kind === 'sport' || a.kind === 'stretch')
-    .sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
+  const slotIndex = (s: string) => SLOTS.findIndex((x) => x.id === s);
+  const activities = agenda
+    .filter((a) => a.kind !== 'meal')
+    .sort((a, b) => a.date.localeCompare(b.date) || slotIndex(a.slot) - slotIndex(b.slot));
   const days = weekDays(week);
   const left = max - stars;
 
-  if (people.length === 0) {
-    return (
-      <div className="card stack">
-        <span>Aucun objectif de sport n’est défini.</span>
-        <button className="btn btn-primary" onClick={onOpenFamily}>
-          Régler les objectifs
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="stack">
-      <p className="hint">Placez vos séances dans l’agenda, puis marquez-les « faites » : chaque séance faite rapporte une étoile, dans la limite de l’objectif de la semaine.</p>
+      <div className="section-title">Défis sport</div>
+      {people.length === 0 ? (
+        <div className="card stack">
+          <span>Aucun objectif de sport n’est défini.</span>
+          <button className="btn" onClick={onOpenFamily}>
+            Régler les objectifs
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="hint">Chaque séance marquée « faite » rapporte une étoile, dans la limite de l’objectif de la semaine.</p>
+          {people.map((p) => (
+            <MemberCard key={p.member.id} p={p} />
+          ))}
+          <div className="family-msg">
+            {left === 0
+              ? `Semaine parfaite : ${stars} étoiles sur ${max}. Bravo à tous !`
+              : `Défi famille : ${stars} / ${max} étoiles. Encore ${left} pour une semaine parfaite.`}
+          </div>
+        </>
+      )}
 
-      {people.map((p) => (
-        <MemberCard key={p.member.id} p={p} />
-      ))}
-
-      <div className="family-msg">
-        {left === 0
-          ? `Semaine parfaite : ${stars} étoiles sur ${max}. Bravo à tous !`
-          : `Défi famille : ${stars} / ${max} étoiles. Encore ${left} pour une semaine parfaite.`}
-      </div>
-
-      <div className="section-title">Séances de la semaine</div>
-      {sessions.length === 0 ? (
-        <p className="hint">Aucune séance placée cette semaine.</p>
+      <div className="section-title">Au programme cette semaine ({activities.length})</div>
+      {activities.length === 0 ? (
+        <p className="hint">Rien de prévu pour l’instant : sport, date, balade, activité en famille, batch cooking…</p>
       ) : (
         <div className="list-card">
-          {sessions.map((s) => {
+          {activities.map((s) => {
             const d = days.find((x) => x.key === s.date);
-            const who = s.memberId ? family.members?.[s.memberId]?.name : '';
+            const who = s.memberId ? family.members?.[s.memberId]?.name : undefined;
             return (
               <div className="menu-row" key={s.id}>
-                <span className="dot" style={{ background: s.kind === 'sport' ? 'var(--sport)' : 'var(--stretch)' }} />
+                <span className="dot" style={{ background: activityDef(s.kind)?.strong ?? 'var(--muted)' }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 800 }}>
-                    {s.kind === 'sport' ? 'Sport' : 'Étirements'}
-                    {who ? ` · ${who}` : ''}
-                  </div>
+                  <div style={{ fontWeight: 800 }}>{activityLabel(s, who)}</div>
                   <div className="sub">
                     {d ? `${d.long} ${d.dayOfMonth}` : s.date} · {slotLabel(s.slot).toLowerCase()}
+                    {s.note ? ` · ${s.note}` : ''}
                   </div>
                 </div>
                 <button className="done-btn" aria-pressed={Boolean(s.done)} onClick={() => setAgendaDone(fid, s.id, !s.done)}>
@@ -114,7 +114,7 @@ export function SportScreen({ onGoWeek, onOpenFamily }: { onGoWeek: () => void; 
       )}
 
       <button className="btn btn-primary btn-block" onClick={onGoWeek}>
-        Placer une séance dans l’agenda
+        Placer une activité dans l’agenda
       </button>
     </div>
   );

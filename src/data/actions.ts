@@ -176,6 +176,19 @@ export function saveRecipe(fid: string, uid: string, recipe: Omit<Recipe, 'id'> 
   return ref.id;
 }
 
+/** Modifie quelques champs d'une recette sans toucher au reste (fréquence, position, photo). */
+export function updateRecipe(fid: string, id: string, patch: Partial<Pick<Recipe, 'frequency' | 'order' | 'photo'>>) {
+  run(setDoc(doc(sub(fid, 'recipes'), id), { ...patch, updatedAt: serverTimestamp() }, { merge: true }));
+}
+
+/** Enregistre le nouvel ordre d'une section après un glisser-déposer. */
+export function reorderRecipes(fid: string, updates: Array<{ id: string; order: number }>) {
+  if (!updates.length) return;
+  const batch = writeBatch(db);
+  updates.forEach((u) => batch.set(doc(sub(fid, 'recipes'), u.id), { order: u.order }, { merge: true }));
+  run(batch.commit());
+}
+
 export function deleteRecipe(fid: string, id: string) {
   const batch = writeBatch(db);
   batch.delete(doc(sub(fid, 'recipes'), id));
@@ -321,6 +334,10 @@ export function addAgendaItem(fid: string, uid: string, item: Omit<AgendaItem, '
 
 export function setAgendaDone(fid: string, id: string, done: boolean) {
   run(updateDoc(doc(sub(fid, 'agenda'), id), { done }));
+}
+
+export function setAgendaNote(fid: string, id: string, note: string) {
+  run(updateDoc(doc(sub(fid, 'agenda'), id), { note: note.trim() ? note.trim() : deleteField() }));
 }
 
 export function deleteAgendaItem(fid: string, id: string) {

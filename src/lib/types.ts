@@ -24,10 +24,19 @@ export interface Ingredient {
   aisle: string;
 }
 
+export type Frequency = 'favori' | 'regulier' | 'occasionnel';
+
 export interface Recipe {
   id: string;
   name: string;
+  /** Catégorie libre : Classique, Végé, Rapide… */
   tag: string;
+  /** Absent sur les anciennes recettes : « régulier » par défaut. */
+  frequency?: Frequency;
+  /** Position choisie à la main dans sa section (glisser-déposer). */
+  order?: number;
+  /** Photo compressée (data URL JPEG, ~40 Ko). */
+  photo?: string | null;
   minutes: number | null;
   servings: number;
   color: string;
@@ -91,7 +100,8 @@ export interface MenuEntry {
 }
 
 export type Slot = 'matin' | 'midi' | 'aprem' | 'soir';
-export type AgendaKind = 'meal' | 'sport' | 'stretch' | 'task';
+export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'batch' | 'task';
+export type AgendaKind = 'meal' | ActivityKind;
 
 export interface AgendaItem {
   id: string;
@@ -102,6 +112,9 @@ export interface AgendaItem {
   menuEntryId?: string;
   recipeId?: string;
   memberId?: string;
+  /** Intitulé d'une tâche. */
   text?: string;
+  /** Petit commentaire facultatif (« ciné puis resto », « préparer 3 plats »…). */
+  note?: string;
   done?: boolean;
 }

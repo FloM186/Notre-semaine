@@ -123,7 +123,8 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   await a.getByRole('button', { name: /^Mardi \d+ \S+, soir/ }).click();
   await a.getByRole('dialog').getByRole('button', { name: /^Pâtes bolognaise/ }).click();
   await a.getByRole('button', { name: /^Lundi \d+ \S+, matin/ }).click();
-  await a.getByRole('dialog').getByRole('button', { name: 'Sport · Papa' }).click();
+  await a.getByRole('dialog').getByRole('radio', { name: 'Sport' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Ajouter « Sport »' }).click();
   await a.getByRole('button', { name: /^Lundi \d+ \S+, matin : Sport · Papa/ }).click();
   await a.getByRole('dialog').getByRole('button', { name: 'À faire' }).click();
   await a.getByRole('dialog').getByRole('button', { name: 'Fait' }).waitFor();
@@ -138,16 +139,16 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   log('Maman voit la bolognaise mardi soir et 1 étoile sur 6');
 
   // 11. Écran sport
-  await tab(a, 'Sport').click();
+  await tab(a, 'Activités').click();
   await a.getByText('Défi famille : 1 / 6 étoiles').waitFor();
   await shot(a, '07-sport');
-  log('Écran Sport : 1 / 6 étoiles');
+  log('Onglet Activités : 1 / 6 étoiles');
 
   // 12. Papa retire le curry : ses ingrédients non achetés disparaissent
   await tab(a, 'Semaine').click();
-  const remove = a.getByRole('button', { name: 'Retirer Curry de pois chiches du menu' });
-  await remove.click();
-  await a.getByRole('button', { name: 'Retirer ?' }).click();
+  await a.getByRole('button', { name: /^Curry de pois chiches, / }).click();
+  await a.getByRole('button', { name: 'Retirer Curry de pois chiches du menu' }).click();
+  await a.getByRole('button', { name: /^Confirmer : retirer/ }).click();
   await tab(b, 'Courses').click();
   await b.getByRole('button', { name: /^Pois chiches/ }).waitFor({ state: 'detached', timeout: 10000 });
   expect((await b.getByRole('button', { name: /^Riz/ }).count()) === 0, 'riz retiré');

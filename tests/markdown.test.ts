@@ -21,7 +21,9 @@ const papa: Member = { id: 'p', name: 'Papa', color: '#000', uid: 'p', quotas: {
 describe('recipeToMarkdown', () => {
   it('produit une note Obsidian lisible et réimportable', () => {
     const md = recipeToMarkdown(recipe('r1', 'Curry de pois chiches'));
-    expect(md).toContain('---\ncategorie: "Végé"\nduree_min: 25\npersonnes: 4\ntags:\n  - "recette"\n  - "vege"\n---');
+    expect(md).toContain(
+      '---\ncategorie: "Végé"\nfrequence: "Régulier"\nduree_min: 25\npersonnes: 4\ntags:\n  - "recette"\n  - "vege"\n  - "regulier"\n---',
+    );
     expect(md).toContain('# Curry de pois chiches');
     expect(md).toContain('## Ingrédients (4 personnes)');
     expect(md).toContain('- 2 boîtes pois chiches\n- 40 cl lait de coco\n- ½ citron\n- Sel');
@@ -58,10 +60,19 @@ describe('buildBackup', () => {
     { id: 'a1', week: '2026-W50', date: '2026-12-08', slot: 'soir', kind: 'meal', menuEntryId: 'm1', recipeId: 'r1' },
     { id: 'a2', week: '2026-W50', date: '2026-12-07', slot: 'matin', kind: 'sport', memberId: 'p', done: true },
     { id: 'a3', week: '2026-W50', date: '2026-12-07', slot: 'soir', kind: 'task', text: 'Ménage', done: false },
+    { id: 'a4', week: '2026-W50', date: '2026-12-12', slot: 'soir', kind: 'date', note: 'Ciné puis resto', done: false },
+    { id: 'a5', week: '2026-W50', date: '2026-12-13', slot: 'aprem', kind: 'family', done: true },
   ];
+  // Plus petite image JPEG valide (1 × 1 pixel).
+  const PHOTO =
+    'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
   const files = buildBackup({
     family: { name: 'Famille Test', members: { p: papa } },
-    recipes: [recipe('r1', 'Curry de pois chiches'), recipe('r2', 'Curry de pois chiches', { tag: '' }), recipe('r3', 'Tarte / quiche')],
+    recipes: [
+      recipe('r1', 'Curry de pois chiches', { frequency: 'favori', photo: PHOTO }),
+      recipe('r2', 'Curry de pois chiches', { tag: '' }),
+      recipe('r3', 'Tarte / quiche', { frequency: 'occasionnel' }),
+    ],
     menu,
     agenda,
     exportedAt: new Date(2026, 11, 14, 21, 5),
@@ -77,34 +88,49 @@ describe('buildBackup', () => {
         'Recettes/Curry de pois chiches (2).md',
         'Recettes/Curry de pois chiches.md',
         'Recettes/Tarte quiche.md',
+        'Recettes/photos/Curry de pois chiches.jpg',
         'Semaines/2026-S50.md',
       ].sort(),
     );
   });
 
+  it('enregistre la photo comme image et l’affiche dans la note', () => {
+    const img = byPath.get('Recettes/photos/Curry de pois chiches.jpg');
+    expect(img).toBeInstanceOf(Uint8Array);
+    expect([...(img as Uint8Array).slice(0, 2)]).toEqual([0xff, 0xd8]);
+    expect(byPath.get('Recettes/Curry de pois chiches.md')).toContain('# Curry de pois chiches\n\n![[Curry de pois chiches.jpg]]');
+    expect(byPath.get('Recettes/Curry de pois chiches (2).md')).not.toContain('![[');
+  });
+
   it('écrit la semaine avec liens, cases à cocher et étoiles', () => {
-    const w = byPath.get('Semaines/2026-S50.md')!;
+    const w = byPath.get('Semaines/2026-S50.md') as string;
     expect(w).toContain('# Semaine 50 · 7 – 13 déc. 2026');
     expect(w).toContain('- [[Curry de pois chiches]] · 4 pers.');
     expect(w).toContain('### Lundi 7 décembre\n\n- [x] Matin : Sport · Papa\n- [ ] Soir : Ménage');
     expect(w).toContain('### Mardi 8 décembre\n\n- Soir : [[Curry de pois chiches]]');
     expect(w).toContain('- Papa : ★☆☆ (1/3) · sport 1/2, étirements 0/1');
+    expect(w).toContain('### Samedi 12 décembre\n\n- [ ] Soir : Date — Ciné puis resto');
+    expect(w).toContain('### Dimanche 13 décembre\n\n- [x] Après-midi : Activité famille');
   });
 
   it('relie les recettes depuis la note d’accueil', () => {
-    const idx = byPath.get(INDEX_FILE)!;
+    const idx = byPath.get(INDEX_FILE) as string;
     expect(idx).toContain('# Famille Test');
     expect(idx).toContain('Sauvegarde du 14 décembre 2026 à 21:05 par Papa.');
-    expect(idx).toContain('### Végé\n\n- [[Curry de pois chiches]]');
-    expect(idx).toContain('- [[Curry de pois chiches (2)]]');
+    expect(idx).toContain('### Favoris\n\n- [[Curry de pois chiches]] · Végé');
+    expect(idx).toContain('### Réguliers\n\n- [[Curry de pois chiches (2)]]');
+    expect(idx).toContain('### Occasionnels\n\n- [[Tarte quiche]] · Végé');
     expect(idx).toContain('- [[2026-S50]] · 7 – 13 déc. 2026');
   });
 
   it('garde une sauvegarde JSON complète', () => {
-    const json = JSON.parse(byPath.get(JSON_FILE)!);
+    const json = JSON.parse(byPath.get(JSON_FILE) as string);
     expect(json.format).toBe('notre-semaine');
     expect(json.recettes).toHaveLength(3);
-    expect(json.agenda).toHaveLength(3);
+    expect(json.recettes[0]).not.toHaveProperty('photo');
+    expect(json.recettes.find((r: Recipe) => r.id === 'r3').frequency).toBe('occasionnel');
+    expect(json.agenda).toHaveLength(5);
+    expect(json.agenda.find((a: AgendaItem) => a.id === 'a4').note).toBe('Ciné puis resto');
     expect(json.menu[0]).not.toHaveProperty('contrib');
   });
 });

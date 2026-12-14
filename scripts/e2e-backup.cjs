@@ -71,7 +71,8 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await page.getByRole('button', { name: /^Mardi \d+ \S+, soir/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Pâtes bolognaise/ }).click();
   await page.getByRole('button', { name: /^Lundi \d+ \S+, matin/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Sport · Papa' }).click();
+  await page.getByRole('dialog').getByRole('radio', { name: 'Sport' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ajouter « Sport »' }).click();
   await page.getByRole('button', { name: /^Lundi \d+ \S+, matin : Sport · Papa/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'À faire' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Fait' }).waitFor();

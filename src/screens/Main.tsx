@@ -17,7 +17,7 @@ const TITLES: Record<Tab, string> = {
   recettes: 'Recettes',
   semaine: 'Ma semaine',
   courses: 'Courses',
-  sport: 'Sport & défis',
+  sport: 'Activités',
 };
 
 export function Main() {
@@ -33,7 +33,7 @@ export function Main() {
     { id: 'recettes', label: 'Recettes', icon: <BookIcon /> },
     { id: 'semaine', label: 'Semaine', icon: <CalendarIcon /> },
     { id: 'courses', label: 'Courses', icon: <CartIcon />, badge: toBuy },
-    { id: 'sport', label: 'Sport', icon: <PulseIcon /> },
+    { id: 'sport', label: 'Activités', icon: <PulseIcon /> },
   ];
 
   return (

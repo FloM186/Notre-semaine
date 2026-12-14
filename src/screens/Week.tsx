@@ -5,44 +5,46 @@ import {
   placeMeal,
   removeMenuEntry,
   setAgendaDone,
+  setAgendaNote,
 } from '../data/actions';
 import { useFamily, type FamilyData } from '../data/store';
-import type { AgendaItem, Slot } from '../lib/types';
+import { ACTIVITIES, activityDef, activityLabel } from '../lib/activities';
+import type { ActivityKind, AgendaItem, MenuEntry, Slot } from '../lib/types';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
-import { CheckIcon, CloseIcon, PlusIcon } from '../ui/Icons';
+import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
 import { useAddToWeek } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, family: 3, walk: 4, batch: 5, sport: 6, stretch: 7 };
 
-export function itemLabel(item: AgendaItem, data: Pick<FamilyData, 'menu' | 'recipesById' | 'family'>): string {
-  const who = item.memberId ? data.family.members?.[item.memberId]?.name : undefined;
-  switch (item.kind) {
-    case 'meal': {
-      const entry = data.menu.find((e) => e.id === item.menuEntryId);
-      return entry?.recipeName ?? data.recipesById.get(item.recipeId ?? '')?.name ?? 'Repas';
-    }
-    case 'sport':
-      return who ? `Sport · ${who}` : 'Sport';
-    case 'stretch':
-      return who ? `Étirements · ${who}` : 'Étirements';
-    case 'task':
-      return who ? `${item.text} · ${who}` : item.text ?? 'Tâche';
+type Data = Pick<FamilyData, 'menu' | 'recipesById' | 'family'>;
+
+export function itemLabel(item: AgendaItem, data: Data): string {
+  if (item.kind === 'meal') {
+    const entry = data.menu.find((e) => e.id === item.menuEntryId);
+    return entry?.recipeName ?? data.recipesById.get(item.recipeId ?? '')?.name ?? 'Repas';
   }
+  const who = item.memberId ? data.family.members?.[item.memberId]?.name : undefined;
+  return activityLabel(item, who);
 }
 
-function chipStyle(item: AgendaItem, data: FamilyData): React.CSSProperties | undefined {
-  if (item.kind !== 'meal') return undefined;
-  return { background: data.recipesById.get(item.recipeId ?? '')?.color ?? 'var(--task-soft)' };
+export function itemColor(item: AgendaItem, data: Data): string {
+  if (item.kind === 'meal') return data.recipesById.get(item.recipeId ?? '')?.color ?? 'var(--task-soft)';
+  return activityDef(item.kind)?.soft ?? 'var(--task-soft)';
 }
+
+/* ------------------------------------------------------------------ */
+/* Écran                                                               */
+/* ------------------------------------------------------------------ */
 
 export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
   const data = useFamily();
-  const { week, agenda, menu, shop } = data;
-  const toast = useToast();
+  const { week, agenda, menu } = data;
   const days = weekDays(week);
   const today = todayKey();
   const [open, setOpen] = useState<{ day: WeekDay; slot: Slot } | null>(null);
+  const [entryOpen, setEntryOpen] = useState<string | null>(null);
 
   const byCell = useMemo(() => {
     const m = new Map<string, AgendaItem[]>();
@@ -50,19 +52,42 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
       const k = `${a.date}|${a.slot}`;
       m.set(k, [...(m.get(k) ?? []), a]);
     }
-    const order = { meal: 0, task: 1, sport: 2, stretch: 3 };
-    m.forEach((list) => list.sort((a, b) => order[a.kind] - order[b.kind]));
+    m.forEach((list) => list.sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)));
     return m;
   }, [agenda]);
 
-  const placements = (entryId: string) =>
-    agenda
-      .filter((a) => a.menuEntryId === entryId)
-      .map((a) => `${days.find((d) => d.key === a.date)?.short ?? ''} ${slotLabel(a.slot).toLowerCase()}`);
+  const placedCount = (entryId: string) => agenda.filter((a) => a.menuEntryId === entryId).length;
+  const toPlace = menu.filter((e) => !placedCount(e.id)).length;
+  const entry = entryOpen ? menu.find((e) => e.id === entryOpen) : undefined;
 
   return (
-    <div className="stack">
-      <p className="hint">Touchez un créneau pour y placer un repas, du sport, des étirements ou une tâche.</p>
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="menu-strip" aria-label="Au menu cette semaine">
+        <span className="menu-strip-label">
+          Au menu
+          {menu.length > 0 && <small>{toPlace ? `${toPlace} à placer` : 'tout placé'}</small>}
+        </span>
+        {menu.length === 0 ? (
+          <button className="menu-chip unplaced" onClick={onGoRecipes}>
+            <PlusIcon size={16} /> Choisir des recettes
+          </button>
+        ) : (
+          menu.map((e) => {
+            const placed = placedCount(e.id) > 0;
+            return (
+              <button
+                key={e.id}
+                className={`menu-chip${placed ? '' : ' unplaced'}`}
+                style={{ background: data.recipesById.get(e.recipeId)?.color ?? 'var(--task-soft)' }}
+                onClick={() => setEntryOpen(e.id)}
+                aria-label={`${e.recipeName}, ${placed ? 'placé' : 'à placer'}`}
+              >
+                {e.recipeName}
+              </button>
+            );
+          })
+        )}
+      </div>
 
       <div className="week-grid">
         <div className="week-head" aria-hidden="true">
@@ -83,9 +108,9 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
               const aria = `${d.long} ${d.dayOfMonth} ${MONTHS_LONG[d.month]}, ${s.label.toLowerCase()} : ${labels.length ? labels.join(', ') : 'vide'}`;
               return (
                 <button key={s.id} className={`cell${list.length ? '' : ' empty'}`} aria-label={aria} onClick={() => setOpen({ day: d, slot: s.id })}>
-                  {list.length === 0 && <PlusIcon size={18} />}
+                  {list.length === 0 && <PlusIcon size={16} />}
                   {list.slice(0, 2).map((i, k) => (
-                    <span key={i.id} className={`cell-chip ${i.kind}${i.done ? ' done' : ''}`} style={chipStyle(i, data)}>
+                    <span key={i.id} className={`cell-chip${i.done ? ' done' : ''}`} style={{ background: itemColor(i, data) }}>
                       {labels[k]}
                     </span>
                   ))}
@@ -97,64 +122,141 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
         ))}
       </div>
 
-      <div className="section-title">Au menu cette semaine ({menu.length})</div>
-      {menu.length === 0 ? (
-        <div className="card stack">
-          <span>Aucun repas prévu pour l’instant.</span>
-          <button className="btn btn-primary" onClick={onGoRecipes}>
-            Choisir des recettes
-          </button>
-        </div>
-      ) : (
-        <div className="list-card">
-          {menu.map((e) => {
-            const where = placements(e.id);
-            return (
-              <div className="menu-row" key={e.id}>
-                <span className="dot" style={{ background: data.recipesById.get(e.recipeId)?.color ?? '#eee' }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 800 }}>{e.recipeName}</div>
-                  <div className="sub">
-                    {e.servings} pers. · {where.length ? `placé : ${where.join(', ')}` : 'à placer'}
-                  </div>
-                </div>
-                <ConfirmButton
-                  className="icon-btn"
-                  ariaLabel={`Retirer ${e.recipeName} du menu`}
-                  confirmLabel="Retirer ?"
-                  onConfirm={() => {
-                    removeMenuEntry(shop, e, agenda, menu);
-                    toast(`${e.recipeName} retiré · courses mises à jour`);
-                  }}
-                >
-                  <CloseIcon size={20} />
-                </ConfirmButton>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
       {open && <SlotSheet day={open.day} slot={open.slot} onClose={() => setOpen(null)} />}
+      {entry && <MenuEntrySheet entry={entry} days={days} onClose={() => setEntryOpen(null)} />}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Recette au menu                                                     */
+/* ------------------------------------------------------------------ */
+
+function MenuEntrySheet({ entry, days, onClose }: { entry: MenuEntry; days: WeekDay[]; onClose: () => void }) {
+  const { agenda, menu, shop } = useFamily();
+  const toast = useToast();
+  const where = agenda
+    .filter((a) => a.menuEntryId === entry.id)
+    .map((a) => `${days.find((d) => d.key === a.date)?.long.toLowerCase() ?? a.date} ${slotLabel(a.slot).toLowerCase()}`);
+
+  return (
+    <Sheet title={entry.recipeName} subtitle={`${entry.servings} personne${entry.servings > 1 ? 's' : ''}`} onClose={onClose}>
+      <p className="hint" style={{ color: 'var(--ink-2)' }}>
+        {where.length ? `Placé : ${where.join(', ')}.` : 'Pas encore placé : touchez un créneau de la semaine pour le placer.'}
+      </p>
+      <ConfirmButton
+        className="btn btn-danger btn-block"
+        label="Retirer du menu"
+        confirmLabel="Confirmer : retirer et mettre à jour les courses"
+        ariaLabel={`Retirer ${entry.recipeName} du menu`}
+        onConfirm={() => {
+          removeMenuEntry(shop, entry, agenda, menu);
+          toast(`${entry.recipeName} retiré · courses mises à jour`);
+          onClose();
+        }}
+      />
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Créneau                                                             */
+/* ------------------------------------------------------------------ */
+
+function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void }) {
+  const data = useFamily();
+  const { fid } = data;
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState(item.note ?? '');
+  const label = itemLabel(item, data);
+
+  return (
+    <div className="agenda-row">
+      <div className="row" style={{ gap: 10 }}>
+        <span className="dot" style={{ background: itemColor(item, data) }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 800 }}>{label}</div>
+          {item.note && !editing && <div className="sub">{item.note}</div>}
+        </div>
+        {item.kind !== 'meal' && (
+          <button className="done-btn" aria-pressed={Boolean(item.done)} onClick={() => setAgendaDone(fid, item.id, !item.done)}>
+            {item.done && <CheckIcon size={16} />}
+            {item.done ? 'Fait' : 'À faire'}
+          </button>
+        )}
+        {item.kind !== 'meal' && (
+          <button className="icon-btn" aria-label={`Commentaire de ${label}`} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+            <PencilIcon size={18} />
+          </button>
+        )}
+        <button className="icon-btn" aria-label={`Enlever ${label} de ce créneau`} onClick={() => deleteAgendaItem(fid, item.id)}>
+          <CloseIcon size={20} />
+        </button>
+      </div>
+      {editing && (
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setAgendaNote(fid, item.id, note);
+            setEditing(false);
+            onEdited?.();
+          }}
+        >
+          <label className="sr-only" htmlFor={`note-${item.id}`}>
+            Commentaire
+          </label>
+          <input id={`note-${item.id}`} className="input grow" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Petit commentaire" autoFocus />
+          <button className="btn" type="submit">
+            OK
+          </button>
+        </form>
+      )}
     </div>
   );
 }
 
 function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: () => void }) {
   const data = useFamily();
-  const { fid, user, week, agenda, menu, members, recipes } = data;
+  const { fid, user, week, agenda, menu, members, recipes, me } = data;
   const toast = useToast();
   const addToWeek = useAddToWeek();
-  const [taskText, setTaskText] = useState('');
-  const [taskWho, setTaskWho] = useState('');
   const [catalog, setCatalog] = useState(false);
+  const [kind, setKind] = useState<ActivityKind | null>(null);
+  const [who, setWho] = useState('');
+  const [text, setText] = useState('');
   const items = agenda.filter((a) => a.date === day.key && a.slot === slot);
   const title = `${day.long} ${day.dayOfMonth} · ${slotLabel(slot)}`;
   const base = { week, date: day.key, slot };
+  const def = kind ? activityDef(kind) : undefined;
+  const isTask = kind === 'task';
+
+  const chooseKind = (k: ActivityKind) => {
+    setKind(k);
+    setWho(activityDef(k)?.needsMember ? me.id : '');
+  };
 
   const placedWhere = (entryId: string) => {
     const n = agenda.filter((a) => a.menuEntryId === entryId).length;
     return n ? `déjà placé${n > 1 ? ` ${n} fois` : ''}` : '';
+  };
+
+  const addActivity = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!kind || !def) return;
+    const t = text.trim();
+    if (isTask && !t) return;
+    addAgendaItem(fid, user.uid, {
+      ...base,
+      kind,
+      memberId: who || undefined,
+      text: isTask ? t : undefined,
+      note: !isTask && t ? t : undefined,
+      done: false,
+    });
+    const person = members.find((m) => m.id === who)?.name;
+    toast(`Ajouté à l’agenda : ${activityLabel({ kind, text: t }, person)} (${day.short.toLowerCase()} ${slotLabel(slot).toLowerCase()})`);
+    onClose();
   };
 
   return (
@@ -162,31 +264,7 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
       {items.length > 0 && (
         <div className="list-card">
           {items.map((i) => (
-            <div className="menu-row" key={i.id}>
-              <span
-                className="dot"
-                style={{
-                  background:
-                    i.kind === 'meal'
-                      ? data.recipesById.get(i.recipeId ?? '')?.color ?? '#eee'
-                      : i.kind === 'sport'
-                        ? 'var(--sport-soft)'
-                        : i.kind === 'stretch'
-                          ? 'var(--stretch-soft)'
-                          : 'var(--task-soft)',
-                }}
-              />
-              <span style={{ flex: 1, fontWeight: 800, minWidth: 0 }}>{itemLabel(i, data)}</span>
-              {i.kind !== 'meal' && (
-                <button className="done-btn" aria-pressed={Boolean(i.done)} onClick={() => setAgendaDone(fid, i.id, !i.done)}>
-                  {i.done && <CheckIcon size={16} />}
-                  {i.done ? 'Fait' : 'À faire'}
-                </button>
-              )}
-              <button className="icon-btn" aria-label={`Enlever ${itemLabel(i, data)} de ce créneau`} onClick={() => deleteAgendaItem(fid, i.id)}>
-                <CloseIcon size={20} />
-              </button>
-            </div>
+            <AgendaRow key={i.id} item={i} />
           ))}
         </div>
       )}
@@ -200,7 +278,7 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
           style={{ background: data.recipesById.get(e.recipeId)?.color ?? 'var(--task-soft)' }}
           onClick={() => {
             placeMeal(fid, user.uid, week, day.key, slot, e);
-            toast(`${e.recipeName} placé ${day.short.toLowerCase()} ${slotLabel(slot).toLowerCase()}`);
+            toast(`Au menu ${day.short.toLowerCase()} ${slotLabel(slot).toLowerCase()} : ${e.recipeName}`);
             onClose();
           }}
         >
@@ -229,71 +307,62 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
         ))}
 
       <div className="section-title">Activité</div>
-      <div className="grid-options">
-        {members.map((m) => (
+      <div className="chips wrap" role="radiogroup" aria-label="Type d’activité">
+        {ACTIVITIES.map((a) => (
           <button
-            key={`s-${m.id}`}
-            className="option"
-            style={{ background: 'var(--sport-soft)' }}
-            onClick={() => {
-              addAgendaItem(fid, user.uid, { ...base, kind: 'sport', memberId: m.id, done: false });
-              toast(`Séance de sport prévue pour ${m.name}`);
-              onClose();
-            }}
+            key={a.kind}
+            className="chip activity-chip"
+            role="radio"
+            aria-checked={kind === a.kind}
+            style={{ background: kind === a.kind ? a.strong : a.soft, borderColor: a.strong, color: kind === a.kind ? '#fff' : undefined }}
+            onClick={() => chooseKind(a.kind)}
           >
-            Sport · {m.name}
-          </button>
-        ))}
-        {members.map((m) => (
-          <button
-            key={`e-${m.id}`}
-            className="option"
-            style={{ background: 'var(--stretch-soft)' }}
-            onClick={() => {
-              addAgendaItem(fid, user.uid, { ...base, kind: 'stretch', memberId: m.id, done: false });
-              toast(`Étirements prévus pour ${m.name}`);
-              onClose();
-            }}
-          >
-            Étirements · {m.name}
+            {a.label}
           </button>
         ))}
       </div>
 
-      <div className="section-title">Tâche</div>
-      <form
-        className="stack"
-        style={{ gap: 8 }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const text = taskText.trim();
-          if (!text) return;
-          addAgendaItem(fid, user.uid, { ...base, kind: 'task', text, memberId: taskWho || undefined, done: false });
-          toast('Tâche ajoutée');
-          setTaskText('');
-        }}
-      >
-        <label className="sr-only" htmlFor="task-text">
-          Tâche
-        </label>
-        <input id="task-text" className="input" value={taskText} onChange={(e) => setTaskText(e.target.value)} placeholder="Ex. Rendez-vous médecin, ménage…" />
-        <div className="row">
-          <label className="sr-only" htmlFor="task-who">
+      {def && (
+        <form className="card stack" onSubmit={addActivity}>
+          <div className="field">
             Pour qui
+            <div className="chips wrap" role="radiogroup" aria-label="Pour qui">
+              {!def.needsMember && (
+                <button type="button" className="chip" role="radio" aria-checked={who === ''} onClick={() => setWho('')}>
+                  Tout le monde
+                </button>
+              )}
+              {members.map((m) => (
+                <button key={m.id} type="button" className="chip" role="radio" aria-checked={who === m.id} onClick={() => setWho(m.id)}>
+                  {m.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="field">
+            {isTask ? 'Intitulé de la tâche' : 'Commentaire (facultatif)'}
+            <input
+              className="input"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                isTask
+                  ? 'Ex. Rendez-vous médecin, ménage…'
+                  : kind === 'date'
+                    ? 'Ex. Ciné puis resto'
+                    : kind === 'batch'
+                      ? 'Ex. 3 plats pour la semaine'
+                      : kind === 'walk'
+                        ? 'Ex. Forêt, 1 h'
+                        : 'Petit commentaire'
+              }
+            />
           </label>
-          <select id="task-who" className="select grow" value={taskWho} onChange={(e) => setTaskWho(e.target.value)}>
-            <option value="">Tout le monde</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-          <button className="btn btn-primary" type="submit" disabled={!taskText.trim()}>
-            Ajouter
+          <button className="btn btn-primary" type="submit" disabled={isTask && !text.trim()}>
+            Ajouter {def.label === 'Tâche' ? 'la tâche' : `« ${def.label} »`}
           </button>
-        </div>
-      </form>
+        </form>
+      )}
     </Sheet>
   );
 }

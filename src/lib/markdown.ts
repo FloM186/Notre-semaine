@@ -1,4 +1,6 @@
+import { FREQUENCIES, activityLabel, compareRecipes, frequencyLabel, frequencyOf } from './activities';
 import { ingredientsToText, normalizeName } from './ingredients';
+import { photoBytes } from './photo';
 import { memberProgress } from './stars';
 import type { AgendaItem, Family, Member, MenuEntry, Recipe } from './types';
 import { SLOTS, parseWeekId, weekDays, weekRangeLabel } from './week';
@@ -6,7 +8,8 @@ import { SLOTS, parseWeekId, weekDays, weekRangeLabel } from './week';
 /** Un fichier de la sauvegarde, chemin relatif au dossier choisi dans Dropbox. */
 export interface BackupFile {
   path: string;
-  content: string;
+  /** Texte (notes, JSON) ou octets (photos). */
+  content: string | Uint8Array;
 }
 
 export interface BackupInput {
@@ -22,6 +25,7 @@ export const INDEX_FILE = 'Notre semaine.md';
 export const JSON_FILE = '.notre-semaine/sauvegarde.json';
 export const RECIPES_DIR = 'Recettes';
 export const WEEKS_DIR = 'Semaines';
+export const PHOTOS_DIR = 'Recettes/photos';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -93,17 +97,19 @@ export function recipeFileNames(recipes: Recipe[]): Map<string, string> {
 /* Notes                                                               */
 /* ------------------------------------------------------------------ */
 
-export function recipeToMarkdown(r: Recipe): string {
+export function recipeToMarkdown(r: Recipe, photoFile?: string): string {
   const parts = [
     frontmatter({
       categorie: r.tag,
+      frequence: frequencyLabel(frequencyOf(r)),
       duree_min: r.minutes ?? null,
       personnes: r.servings,
-      tags: ['recette', ...(r.tag ? [tagOf(r.tag)] : [])],
+      tags: ['recette', ...(r.tag ? [tagOf(r.tag)] : []), tagOf(frequencyLabel(frequencyOf(r)))],
     }),
     '',
     `# ${r.name}`,
     '',
+    ...(photoFile ? [`![[${photoFile}]]`, ''] : []),
     `## Ingrédients (${r.servings} personne${r.servings > 1 ? 's' : ''})`,
     '',
     ...(r.ingredients.length
@@ -159,10 +165,8 @@ export function weekToMarkdown(
         const entry = menu.find((e) => e.id === i.menuEntryId);
         lines.push(`- ${slot} : ${recipeLink(i.recipeId ?? '', entry?.recipeName ?? 'Repas')}`);
       } else {
-        const label =
-          i.kind === 'sport' ? 'Sport' : i.kind === 'stretch' ? 'Étirements' : i.text ?? 'Tâche';
-        const person = who(i.memberId);
-        lines.push(`- [${i.done ? 'x' : ' '}] ${slot} : ${label}${person ? ` · ${person}` : ''}`);
+        const note = i.note ? ` — ${i.note}` : '';
+        lines.push(`- [${i.done ? 'x' : ' '}] ${slot} : ${activityLabel(i, who(i.memberId))}${note}`);
       }
     }
     lines.push('');
@@ -201,17 +205,11 @@ function indexMarkdown(input: BackupInput, names: Map<string, string>, weekIds: 
     `## Recettes (${input.recipes.length})`,
     '',
   ];
-  const byTag = new Map<string, Recipe[]>();
-  for (const r of input.recipes) {
-    const t = r.tag || 'Sans catégorie';
-    byTag.set(t, [...(byTag.get(t) ?? []), r]);
-  }
-  for (const tag of [...byTag.keys()].sort((a, b) => a.localeCompare(b, 'fr'))) {
-    lines.push(`### ${tag}`, '');
-    byTag
-      .get(tag)!
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-      .forEach((r) => lines.push(`- [[${names.get(r.id)}]]`));
+  for (const f of FREQUENCIES) {
+    const list = input.recipes.filter((r) => frequencyOf(r) === f.id).sort(compareRecipes);
+    if (!list.length) continue;
+    lines.push(`### ${f.plural}`, '');
+    list.forEach((r) => lines.push(`- [[${names.get(r.id)}]]${r.tag ? ` · ${r.tag}` : ''}`));
     lines.push('');
   }
   if (weekIds.length) {
@@ -245,10 +243,13 @@ export function buildBackup(input: BackupInput): BackupFile[] {
   };
   const members = Object.values(input.family.members ?? {});
 
-  const files: BackupFile[] = input.recipes.map((r) => ({
-    path: `${RECIPES_DIR}/${names.get(r.id)}.md`,
-    content: recipeToMarkdown(r),
-  }));
+  const files: BackupFile[] = [];
+  for (const r of input.recipes) {
+    const bytes = r.photo ? photoBytes(r.photo) : null;
+    const photoFile = bytes ? `${names.get(r.id)}.jpg` : undefined;
+    files.push({ path: `${RECIPES_DIR}/${names.get(r.id)}.md`, content: recipeToMarkdown(r, photoFile) });
+    if (bytes && photoFile) files.push({ path: `${PHOTOS_DIR}/${photoFile}`, content: bytes });
+  }
 
   const weekIds = [...new Set([...input.menu.map((m) => m.week), ...input.agenda.map((a) => a.week)])].filter((w) =>
     /^\d{4}-W\d{2}$/.test(w),
@@ -267,10 +268,12 @@ export function buildBackup(input: BackupInput): BackupFile[] {
   }
 
   // On ne garde que les champs utiles (pas d'horodatages Firestore).
-  const recipe = ({ id, name, tag, minutes, servings, color, ingredients, steps }: Recipe) => ({ id, name, tag, minutes, servings, color, ingredients, steps });
+  const recipe = ({ id, name, tag, frequency, order, minutes, servings, color, ingredients, steps }: Recipe) => ({
+    id, name, tag, frequency: frequency ?? 'regulier', order: order ?? null, minutes, servings, color, ingredients, steps,
+  });
   const entry = ({ id, week, recipeId, recipeName, servings }: MenuEntry) => ({ id, week, recipeId, recipeName, servings });
-  const item = ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, done }: AgendaItem) =>
-    ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, done });
+  const item = ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, done }: AgendaItem) =>
+    ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, done });
   files.push({
     path: JSON_FILE,
     content: JSON.stringify(

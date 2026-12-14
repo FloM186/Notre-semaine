@@ -41,8 +41,9 @@ export async function collectBackupFiles({ fid, family, me }: Who): Promise<Back
   });
 }
 
-async function hash(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+async function hash(content: string | Uint8Array): Promise<string> {
+  const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+  const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return Array.from(new Uint8Array(digest).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -70,7 +71,8 @@ async function doBackup(who: Who): Promise<BackupResult> {
 
   const files = await collectBackupFiles(who);
   // La date de sauvegarde de la note d'accueil ne compte pas comme un changement.
-  const stable = (f: BackupFile) => (f.path === INDEX_FILE ? f.content.replace(/^(sauvegarde: |Sauvegarde du ).*$/gm, '') : f.content);
+  const stable = (f: BackupFile) =>
+    f.path === INDEX_FILE && typeof f.content === 'string' ? f.content.replace(/^(sauvegarde: |Sauvegarde du ).*$/gm, '') : f.content;
   const hashes = await Promise.all(files.map((f) => hash(stable(f))));
   const notes = files.filter((f) => f.path.endsWith('.md')).length;
 
@@ -104,7 +106,9 @@ async function doBackup(who: Who): Promise<BackupResult> {
 /** Copie de secours téléchargeable : un .zip de toutes les notes. */
 export async function downloadBackupZip(who: Who) {
   const files = await collectBackupFiles(who);
-  const zip = zipSync(Object.fromEntries(files.map((f) => [`Notre semaine/${f.path}`, strToU8(f.content)])));
+  const zip = zipSync(
+    Object.fromEntries(files.map((f) => [`Notre semaine/${f.path}`, typeof f.content === 'string' ? strToU8(f.content) : f.content])),
+  );
   const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
   const a = document.createElement('a');
   a.href = url;
