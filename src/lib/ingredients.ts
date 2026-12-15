@@ -254,6 +254,7 @@ export function formatShoppingQty(qty: number, unit: Unit): string {
 
 const AISLE_WORDS: Record<string, string[]> = {
   'Fruits & légumes': [
+    'pousse de soja', 'pousses de soja', 'aneth', 'oignon nouveau',
     'pomme', 'poire', 'banane', 'orange', 'citron', 'citron vert', 'clémentine', 'mandarine', 'kiwi', 'fraise',
     'framboise', 'myrtille', 'raisin', 'ananas', 'mangue', 'melon', 'pastèque', 'pêche', 'nectarine', 'abricot',
     'cerise', 'prune', 'avocat', 'tomate', 'tomate cerise', 'salade', 'laitue', 'roquette', 'mâche', 'épinard',
@@ -265,21 +266,25 @@ const AISLE_WORDS: Record<string, string[]> = {
   ],
   Boulangerie: ['pain', 'baguette', 'brioche', 'croissant', 'pain au chocolat', 'viennoiserie', 'pain complet'],
   'Boucherie & charcuterie': [
+    'charcuterie', 'émincé de poulet',
     'bœuf', 'steak', 'steak haché', 'viande', 'viande hachée', 'haché', 'poulet', 'blanc de poulet', 'dinde',
     'porc', 'veau', 'agneau', 'canard', 'lardon', 'jambon', 'saucisse', 'chipolata', 'merguez', 'bacon', 'chorizo',
     'saucisson', 'escalope', 'rôti', 'côte', 'filet mignon', 'cuisse', 'magret', 'pilon',
   ],
   Poissonnerie: [
+    'surimi',
     'poisson', 'saumon', 'cabillaud', 'colin', 'merlu', 'crevette', 'moule', 'truite', 'lieu', 'dorade', 'bar',
     'fruits de mer', 'pavé de saumon', 'filet de poisson', 'thon frais',
   ],
   'Crèmerie & œufs': [
+    'galette', 'houmous',
     'lait', 'beurre', 'crème', 'crème fraîche', 'fromage', 'gruyère', 'emmental', 'comté', 'parmesan', 'mozzarella',
     'feta', 'chèvre', 'ricotta', 'mascarpone', 'raclette', 'reblochon', 'camembert', 'yaourt', 'yogourt', 'skyr',
     'fromage blanc', 'œuf', 'pâte brisée', 'pâte feuilletée', 'pâte à pizza', 'pâte sablée', 'petit suisse',
     'fromage râpé', 'gruyère râpé', 'dessert lacté',
   ],
   Épicerie: [
+    'badiane', 'nuoc-mâm', 'nuoc mam', 'bouquet garni', 'nouilles de riz',
     'pâtes', 'spaghetti', 'tagliatelle', 'coquillette', 'penne', 'fusilli', 'macaroni', 'lasagne', 'riz', 'semoule',
     'quinoa', 'boulgour', 'lentille', 'pois chiche', 'haricot rouge', 'haricot blanc', 'farine', 'sucre', 'sel',
     'poivre', 'huile', "huile d'olive", 'vinaigre', 'moutarde', 'mayonnaise', 'ketchup', 'sauce', 'sauce tomate',

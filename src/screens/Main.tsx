@@ -7,7 +7,7 @@ import { BookIcon, CalendarIcon, CartIcon, ChevronLeft, ChevronRight, PulseIcon,
 import { useLocalState } from '../ui/kit';
 import { FamilySheet } from './Family';
 import { RecipesScreen } from './Recipes';
-import { ShoppingScreen } from './Shopping';
+import { ShoppingScreen, groupRows } from './Shopping';
 import { SportScreen } from './Sport';
 import { WeekScreen } from './Week';
 
@@ -25,7 +25,7 @@ export function Main() {
   const [tab, setTab] = useLocalState<Tab>('onglet', 'recettes');
   const [familyOpen, setFamilyOpen] = useState(false);
   const { stars, max } = familyProgress(members, agenda);
-  const toBuy = items.filter((i) => !i.checked).length;
+  const toBuy = groupRows(items).filter((r) => !r.checked).length;
   const current = weekIdOf(new Date());
   useAutoBackup();
 

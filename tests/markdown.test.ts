@@ -22,7 +22,7 @@ describe('recipeToMarkdown', () => {
   it('produit une note Obsidian lisible et réimportable', () => {
     const md = recipeToMarkdown(recipe('r1', 'Curry de pois chiches'));
     expect(md).toContain(
-      '---\netiquettes:\n  - "Végé"\nfrequence: "Récurrent"\nduree_min: 25\npersonnes: 4\ntags:\n  - "recette"\n  - "vege"\n  - "recurrent"\n---',
+      '---\netiquettes:\n  - "Végé"\nfrequence: "Régulier"\nduree_min: 25\npersonnes: 4\ntags:\n  - "recette"\n  - "vege"\n  - "regulier"\n---',
     );
     expect(md).toContain('# Curry de pois chiches');
     expect(md).toContain('## Ingrédients (4 personnes)');
@@ -55,7 +55,10 @@ describe('noms de fichiers', () => {
 });
 
 describe('buildBackup', () => {
-  const menu: MenuEntry[] = [{ id: 'm1', week: '2026-W50', recipeId: 'r1', recipeName: 'Curry de pois chiches', servings: 4, contrib: [] }];
+  const menu: MenuEntry[] = [
+    { id: 'm1', week: '2026-W50', recipeId: 'r1', recipeName: 'Curry de pois chiches', servings: 4, contrib: [] },
+    { id: 'm2', week: '2026-W50', recipeId: 'r9', recipeName: 'Miam composé', detail: 'Riz · Brocolis · Crevettes', servings: 4, contrib: [] },
+  ];
   const agenda: AgendaItem[] = [
     { id: 'a1', week: '2026-W50', date: '2026-12-08', slot: 'soir', kind: 'meal', menuEntryId: 'm1', recipeId: 'r1' },
     { id: 'a2', week: '2026-W50', date: '2026-12-07', slot: 'matin', kind: 'sport', memberId: 'p', done: true },
@@ -108,6 +111,7 @@ describe('buildBackup', () => {
     const w = byPath.get('Semaines/2026-S50.md') as string;
     expect(w).toContain('# Semaine 50 · 7 – 13 déc. 2026');
     expect(w).toContain('- [[Curry de pois chiches]] · 4 pers.');
+    expect(w).toContain('- Miam composé : Riz · Brocolis · Crevettes');
     expect(w).toContain('### Lundi 7 décembre\n\n- [x] Matin : Sport · Papa\n- [ ] Soir : Ménage');
     expect(w).toContain('### Mardi 8 décembre\n\n- Soir : [[Curry de pois chiches]]');
     expect(w).toContain('- Papa : ★☆☆ (1/3) · sport 1/2, étirements 0/1');
@@ -120,7 +124,7 @@ describe('buildBackup', () => {
     expect(idx).toContain('# Famille Test');
     expect(idx).toContain('Sauvegarde du 14 décembre 2026 à 21:05 par Papa.');
     expect(idx).toContain('### Favoris\n\n- [[Curry de pois chiches]] · Végé');
-    expect(idx).toContain('### Récurrents\n\n- [[Curry de pois chiches (2)]]');
+    expect(idx).toContain('### Réguliers\n\n- [[Curry de pois chiches (2)]]');
     expect(idx).toContain('### Occasionnels\n\n- [[Tarte quiche]] · Végé');
     expect(idx).toContain('- [[2026-S50]] · 7 – 13 déc. 2026');
   });
@@ -135,5 +139,21 @@ describe('buildBackup', () => {
     expect(json.recettes.find((r: Recipe) => r.id === 'r1').tags).toEqual(['Végé']);
     expect(json.agenda.find((a: AgendaItem) => a.id === 'a4').note).toBe('Ciné puis resto');
     expect(json.menu[0]).not.toHaveProperty('contrib');
+  });
+});
+
+describe('recette à composer', () => {
+  it('liste les choix possibles dans la note', () => {
+    const md = recipeToMarkdown(
+      recipe('m', 'Miam composé', {
+        ingredients: [],
+        compose: [
+          { id: 'f', label: 'Féculents', options: ['Riz', 'Pâtes'] },
+          { id: 's', label: 'Sauces', options: [] },
+        ],
+      }),
+    );
+    expect(md).toContain('## À composer\n\n- **Féculents** : Riz, Pâtes\n- **Sauces** : —');
+    expect(md).not.toContain('## Ingrédients');
   });
 });

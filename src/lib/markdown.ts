@@ -110,13 +110,17 @@ export function recipeToMarkdown(r: Recipe, photoFile?: string): string {
     `# ${r.name}`,
     '',
     ...(photoFile ? [`![[${photoFile}]]`, ''] : []),
-    `## Ingrédients (${r.servings} personne${r.servings > 1 ? 's' : ''})`,
-    '',
-    ...(r.ingredients.length
-      ? ingredientsToText(r.ingredients)
-          .split('\n')
-          .map((l) => `- ${l}`)
-      : ['_Aucun ingrédient._']),
+    ...(r.compose?.length
+      ? ['## À composer', '', ...r.compose.map((g) => `- **${g.label}** : ${g.options.join(', ') || '—'}`)]
+      : [
+          `## Ingrédients (${r.servings} personne${r.servings > 1 ? 's' : ''})`,
+          '',
+          ...(r.ingredients.length
+            ? ingredientsToText(r.ingredients)
+                .split('\n')
+                .map((l) => `- ${l}`)
+            : ['_Aucun ingrédient._']),
+        ]),
   ];
   if (r.steps.length) {
     parts.push('', '## Étapes', '', ...r.steps.map((s, i) => `${i + 1}. ${s}`));
@@ -147,7 +151,7 @@ export function weekToMarkdown(
   ];
   if (menu.length) {
     for (const e of [...menu].sort((a, b) => a.recipeName.localeCompare(b.recipeName, 'fr'))) {
-      lines.push(`- ${recipeLink(e.recipeId, e.recipeName)} · ${e.servings} pers.`);
+      lines.push(`- ${recipeLink(e.recipeId, e.recipeName)}${e.detail ? ` : ${e.detail}` : ` · ${e.servings} pers.`}`);
     }
   } else lines.push('_Aucun repas au menu._');
 
@@ -280,9 +284,10 @@ export function buildBackup(input: BackupInput): BackupFile[] {
     servings: r.servings,
     color: r.color,
     ingredients: r.ingredients,
+    compose: r.compose ?? null,
     steps: r.steps,
   });
-  const entry = ({ id, week, recipeId, recipeName, servings }: MenuEntry) => ({ id, week, recipeId, recipeName, servings });
+  const entry = ({ id, week, recipeId, recipeName, detail, servings }: MenuEntry) => ({ id, week, recipeId, recipeName, detail, servings });
   const item = ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, activityId, label, done }: AgendaItem) =>
     ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, activityId, label, done });
   files.push({

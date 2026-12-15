@@ -202,6 +202,14 @@ export function reorderRecipes(fid: string, updates: Array<{ id: string; order: 
   run(batch.commit());
 }
 
+/** Ajoute d'un coup des recettes (catalogue d'idées). Sans position : elles se rangent après celles déjà triées. */
+export function addRecipes(fid: string, uid: string, recipes: Omit<Recipe, 'id'>[]) {
+  if (!recipes.length) return;
+  const batch = writeBatch(db);
+  for (const r of recipes) batch.set(doc(sub(fid, 'recipes')), { ...r, createdBy: uid, updatedAt: serverTimestamp() });
+  run(batch.commit());
+}
+
 export function deleteRecipe(fid: string, id: string) {
   const batch = writeBatch(db);
   batch.delete(doc(sub(fid, 'recipes'), id));
@@ -307,16 +315,24 @@ export function deleteItems(fid: string, ids: string[]) {
 /* ------------------------------------------------------------------ */
 
 /** Ajoute une recette au menu de la semaine et ses ingrédients à la liste de courses. */
-export function addRecipeToWeek(ctx: ShopCtx, week: string, recipe: Recipe, servings: number): { entryId: string; count: number } {
+export function addRecipeToWeek(
+  ctx: ShopCtx,
+  week: string,
+  recipe: Recipe,
+  servings: number,
+  /** Pour une recette à composer : les ingrédients choisis et leur résumé. */
+  composed?: { ingredients: Ingredient[]; detail: string },
+): { entryId: string; count: number } {
   const batch = writeBatch(db);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
-  const aggs = aggregateIngredients(recipe.ingredients, factor);
+  const aggs = aggregateIngredients(composed?.ingredients ?? recipe.ingredients, composed ? 1 : factor);
   const contrib = addToShopping(batch, ctx, aggs, recipe.name);
   const entryRef = doc(sub(ctx.fid, 'menu'));
   batch.set(entryRef, {
     week,
     recipeId: recipe.id,
     recipeName: recipe.name,
+    ...(composed ? { detail: composed.detail } : {}),
     servings,
     contrib,
     createdAt: serverTimestamp(),

@@ -33,7 +33,7 @@ const expect = (c, m) => {
   await page.getByRole('button', { name: 'Connexion de test' }).click();
   await page.getByLabel('Votre prénom').fill('Papa');
   await page.getByRole('button', { name: 'Créer la famille' }).click();
-  await page.locator('section[aria-label="Récurrents"]').waitFor();
+  await page.locator('section[aria-label="Réguliers"]').waitFor();
 
   // 1. Courses sans quantités
   await page.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
@@ -74,16 +74,16 @@ const expect = (c, m) => {
   expect(JSON.stringify(await visibleTiles()) === JSON.stringify(['Quiche lorraine']), 'filtre étiquette Hiver');
   await tagFilters.getByRole('button', { name: 'Toutes' }).click();
   const freqFilters = page.getByRole('group', { name: 'Filtrer par fréquence' });
-  await freqFilters.getByRole('button', { name: 'Récurrents' }).click();
+  await freqFilters.getByRole('button', { name: 'Réguliers' }).click();
   let names = await visibleTiles();
-  expect(names.length === 5 && !names.includes('Quiche lorraine'), `filtre Récurrents (${names})`);
+  expect(names.length === 5 && !names.includes('Quiche lorraine'), `filtre Réguliers (${names})`);
   await tagFilters.getByRole('button', { name: 'Rapide' }).click();
   names = await visibleTiles();
-  expect(names.length === 3 && names.every((n) => ['Omelette aux champignons', 'Salade César au poulet', 'Saumon, riz et brocoli'].includes(n)), `Récurrents + Rapide (${names})`);
+  expect(names.length === 3 && names.every((n) => ['Omelette aux champignons', 'Salade César au poulet', 'Saumon, riz et brocoli'].includes(n)), `Réguliers + Rapide (${names})`);
   await shot('32-filtres');
   await page.getByRole('button', { name: 'Effacer les filtres' }).click();
   expect((await visibleTiles()).length === 6, 'filtres effacés');
-  log('Deux filtres combinables : fréquence (Récurrents) et étiquette (Rapide) → 3 recettes ; « Effacer les filtres »');
+  log('Deux filtres combinables : fréquence (Réguliers) et étiquette (Rapide) → 3 recettes ; « Effacer les filtres »');
 
   // 3. Activités personnalisées
   await tab('Activités').click();

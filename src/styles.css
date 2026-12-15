@@ -56,6 +56,11 @@ button {
   cursor: pointer;
 }
 
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -1395,4 +1400,13 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.catalog-row {
+  cursor: pointer;
+}
+
+.catalog-banner {
+  background: var(--accent-soft);
+  border-color: transparent;
 }

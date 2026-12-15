@@ -26,6 +26,12 @@ export interface Ingredient {
 
 export type Frequency = 'favori' | 'regulier' | 'occasionnel';
 
+export interface ComposeGroup {
+  id: string;
+  label: string;
+  options: string[];
+}
+
 export interface Recipe {
   id: string;
   name: string;
@@ -39,6 +45,8 @@ export interface Recipe {
   order?: number;
   /** Photo compressée (data URL JPEG, ~40 Ko). */
   photo?: string | null;
+  /** Recette « à composer » : on choisit dans chaque groupe au moment de l'ajouter au menu. */
+  compose?: ComposeGroup[] | null;
   minutes: number | null;
   servings: number;
   color: string;
@@ -98,6 +106,8 @@ export interface MenuEntry {
   week: string;
   recipeId: string;
   recipeName: string;
+  /** Composition choisie pour une recette à composer (« Riz · Brocolis · Crevettes »). */
+  detail?: string;
   servings: number;
   contrib: Contribution[];
 }

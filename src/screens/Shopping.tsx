@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addManualItem, deleteItems, setItemChecked, updateItem } from '../data/actions';
 import { useFamily } from '../data/store';
-import { AISLES } from '../lib/ingredients';
+import { AISLES, normalizeName } from '../lib/ingredients';
 import type { ShoppingItem } from '../lib/types';
 import { CheckIcon, DotsIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
@@ -30,23 +30,26 @@ export function ShoppingScreen() {
   const { items, shop, fid, user, family } = useFamily();
   const toast = useToast();
   const [text, setText] = useState('');
-  const [editing, setEditing] = useState<ShoppingItem | null>(null);
+  const [editing, setEditing] = useState<Row | null>(null);
+
+  // Sans quantités, un même produit (« Riz » en grammes et « Riz » sans quantité) ne fait qu'une ligne.
+  const rows = useMemo(() => groupRows(items), [items]);
 
   // Les articles à acheter sont rangés par rayon ; ceux déjà pris descendent dans « Dans le panier ».
   const sections = useMemo(() => {
-    const byName = (a: ShoppingItem, b: ShoppingItem) => a.name.localeCompare(b.name, 'fr');
-    const open = items.filter((i) => !i.checked);
-    const aisles = [...AISLES, ...new Set(open.map((i) => i.aisle).filter((a) => !(AISLES as readonly string[]).includes(a)))];
+    const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, 'fr');
+    const open = rows.filter((r) => !r.checked);
+    const aisles = [...AISLES, ...new Set(open.map((r) => r.aisle).filter((a) => !(AISLES as readonly string[]).includes(a)))];
     const list = aisles
-      .map((aisle) => ({ aisle, items: open.filter((i) => (i.aisle || 'Divers') === aisle).sort(byName) }))
+      .map((aisle) => ({ aisle, items: open.filter((r) => r.aisle === aisle).sort(byName) }))
       .filter((s) => s.items.length);
-    const done = items.filter((i) => i.checked).sort(byName);
+    const done = rows.filter((r) => r.checked).sort(byName);
     if (done.length) list.push({ aisle: 'Dans le panier', items: done });
     return list;
-  }, [items]);
+  }, [rows]);
 
-  const checked = items.filter((i) => i.checked);
-  const toBuy = items.length - checked.length;
+  const checked = rows.filter((r) => r.checked);
+  const toBuy = rows.length - checked.length;
 
   return (
     <div className="stack">
@@ -90,14 +93,14 @@ export function ShoppingScreen() {
           <div className="list-card">
             {s.items.map((i) => {
               return (
-                <div key={i.id} className={`item${i.checked ? ' checked' : ''}`}>
-                  <button className="item-toggle" aria-pressed={i.checked} onClick={() => setItemChecked(fid, user.uid, i, !i.checked)}>
+                <div key={i.key} className={`item${i.checked ? ' checked' : ''}`}>
+                  <button className="item-toggle" aria-pressed={i.checked} onClick={() => i.items.forEach((x) => setItemChecked(fid, user.uid, x, !i.checked))}>
                     <span className="check" aria-hidden="true">
                       {i.checked && <CheckIcon size={16} />}
                     </span>
                     <span className="item-text">
                       <span className="item-name">{i.name}</span>
-                      {i.sources?.length > 0 && <span className="sub">Pour : {i.sources.join(', ')}</span>}
+                      {i.sources.length > 0 && <span className="sub">Pour : {i.sources.join(', ')}</span>}
                     </span>
                   </button>
                   <button className="item-edit" aria-label={`Modifier ${i.name}`} onClick={() => setEditing(i)}>
@@ -118,22 +121,47 @@ export function ShoppingScreen() {
           onConfirm={() => {
             deleteItems(
               fid,
-              checked.map((i) => i.id),
+              checked.flatMap((r) => r.items.map((i) => i.id)),
             );
             toast('Articles cochés retirés');
           }}
         />
       )}
 
-      {editing && <ItemSheet item={editing} onClose={() => setEditing(null)} />}
+      {editing && <ItemSheet row={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
 
-function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void }) {
+interface Row {
+  key: string;
+  name: string;
+  aisle: string;
+  checked: boolean;
+  sources: string[];
+  items: ShoppingItem[];
+}
+
+export function groupRows(items: ShoppingItem[]): Row[] {
+  const map = new Map<string, Row>();
+  for (const i of items) {
+    const key = normalizeName(i.name);
+    const row = map.get(key);
+    if (!row) {
+      map.set(key, { key, name: i.name, aisle: i.aisle || 'Divers', checked: i.checked, sources: [...(i.sources ?? [])], items: [i] });
+    } else {
+      row.items.push(i);
+      row.checked = row.checked && i.checked;
+      for (const s of i.sources ?? []) if (!row.sources.includes(s)) row.sources.push(s);
+    }
+  }
+  return [...map.values()];
+}
+
+function ItemSheet({ row, onClose }: { row: Row; onClose: () => void }) {
   const { fid, user } = useFamily();
-  const [name, setName] = useState(item.name);
-  const [aisle, setAisle] = useState(item.aisle || 'Divers');
+  const [name, setName] = useState(row.name);
+  const [aisle, setAisle] = useState(row.aisle);
 
   return (
     <Sheet title="Modifier l’article" onClose={onClose}>
@@ -153,7 +181,7 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
       <button
         className="btn btn-primary btn-block"
         onClick={() => {
-          updateItem(fid, user.uid, item, { name: name.trim() || item.name, aisle });
+          row.items.forEach((item) => updateItem(fid, user.uid, item, { name: name.trim() || item.name, aisle }));
           onClose();
         }}
       >
@@ -162,7 +190,10 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
       <button
         className="btn btn-danger btn-block"
         onClick={() => {
-          deleteItems(fid, [item.id]);
+          deleteItems(
+            fid,
+            row.items.map((i) => i.id),
+          );
           onClose();
         }}
       >

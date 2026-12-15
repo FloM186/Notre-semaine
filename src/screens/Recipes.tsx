@@ -12,6 +12,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useMemo, useRef, useState } from 'react';
 import {
   addRecipeToWeek,
+  addRecipes,
   deleteRecipe,
   rememberAisles,
   removeMenuEntry,
@@ -27,13 +28,15 @@ import {
   guessAisle,
   ingredientsToText,
   normalizeName,
+  parseIngredient,
   parseIngredients,
 } from '../lib/ingredients';
+import { CATALOG_VERSION, DEFAULT_COMPOSE, missingFromCatalog } from '../lib/catalog';
 import { compressPhoto } from '../lib/photo';
 import { RECIPE_COLORS, RECIPE_TAGS } from '../lib/seed';
-import type { Frequency, Recipe } from '../lib/types';
+import type { ComposeGroup, Frequency, Ingredient, Recipe } from '../lib/types';
 import { weekNumber } from '../lib/week';
-import { ChevronRight, CloseIcon, PlusIcon, SearchIcon } from '../ui/Icons';
+import { BulbIcon, ChevronRight, CloseIcon, PlusIcon, SearchIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, useToast } from '../ui/kit';
 
 function useLatest<T>(value: T) {
@@ -47,8 +50,8 @@ export function useAddToWeek() {
   const data = useFamily();
   const latest = useLatest<FamilyData>(data);
   const toast = useToast();
-  return (recipe: Recipe, servings = recipe.servings || 4) => {
-    const { entryId, count } = addRecipeToWeek(data.shop, data.week, recipe, servings);
+  return (recipe: Recipe, servings = recipe.servings || 4, composed?: { ingredients: Ingredient[]; detail: string }) => {
+    const { entryId, count } = addRecipeToWeek(data.shop, data.week, recipe, servings, composed);
     toast(`${recipe.name} au menu · ${count} article${count > 1 ? 's' : ''} en courses`, {
       label: 'Annuler',
       run: () => {
@@ -91,6 +94,10 @@ export function RecipesScreen() {
   const [freq, setFreq] = useState<Frequency | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Recipe | 'new' | null>(null);
+  const [composing, setComposing] = useState<Recipe | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogSeen, setCatalogSeen] = useState(() => localStorage.getItem('catalogue-vu') === String(CATALOG_VERSION));
+  const missing = useMemo(() => missingFromCatalog(recipes), [recipes]);
   const lastDrag = useRef(0);
 
   const sensors = useSensors(
@@ -191,6 +198,35 @@ export function RecipesScreen() {
         </button>
       )}
 
+      {missing.length > 0 && !catalogSeen && (
+        <div className="card stack catalog-banner">
+          <div style={{ fontWeight: 800 }}>
+            {missing.length} idée{missing.length > 1 ? 's' : ''} de recette{missing.length > 1 ? 's' : ''} à ajouter
+          </div>
+          <p className="hint" style={{ margin: 0 }}>
+            {missing
+              .slice(0, 4)
+              .map((r) => r.name)
+              .join(', ')}
+            {missing.length > 4 ? '…' : ''}
+          </p>
+          <div className="row">
+            <button className="btn btn-primary grow" onClick={() => setCatalogOpen(true)}>
+              Voir les idées
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                localStorage.setItem('catalogue-vu', String(CATALOG_VERSION));
+                setCatalogSeen(true);
+              }}
+            >
+              Plus tard
+            </button>
+          </div>
+        </div>
+      )}
+
       <p className="hint">
         Touchez une recette pour l’ajouter au menu de la semaine {weekNumber(week)}.{' '}
         {canReorder ? 'Appui long pour la déplacer.' : 'Videz la recherche et les filtres pour réorganiser.'}
@@ -221,7 +257,7 @@ export function RecipesScreen() {
                     recipe={r}
                     count={counts.get(r.id) ?? 0}
                     disabled={!canReorder}
-                    onAdd={() => clickAllowed() && addToWeek(r)}
+                    onAdd={() => clickAllowed() && (r.compose?.length ? setComposing(r) : addToWeek(r))}
                     onOpen={() => clickAllowed() && setOpenId(r.id)}
                   />
                 ))}
@@ -233,10 +269,18 @@ export function RecipesScreen() {
 
       {recipes.length > 0 && filtered.length === 0 && <p className="hint">Aucune recette ne correspond.</p>}
 
-      <button className="tile-new" onClick={() => setEditing('new')}>
-        <PlusIcon size={28} />
-        Nouvelle recette
-      </button>
+      <div className="row">
+        <button className="tile-new grow" onClick={() => setEditing('new')}>
+          <PlusIcon size={28} />
+          Nouvelle recette
+        </button>
+        {missing.length > 0 && (
+          <button className="tile-new grow" onClick={() => setCatalogOpen(true)}>
+            <BulbIcon size={26} />
+            Idées de recettes ({missing.length})
+          </button>
+        )}
+      </div>
 
       {open && (
         <RecipeSheet
@@ -245,6 +289,20 @@ export function RecipesScreen() {
           onEdit={() => {
             setOpenId(null);
             setEditing(open);
+          }}
+          onCompose={() => {
+            setOpenId(null);
+            setComposing(open);
+          }}
+        />
+      )}
+      {composing && <ComposeSheet recipe={composing} onClose={() => setComposing(null)} />}
+      {catalogOpen && (
+        <CatalogSheet
+          onClose={() => {
+            setCatalogOpen(false);
+            localStorage.setItem('catalogue-vu', String(CATALOG_VERSION));
+            setCatalogSeen(true);
           }}
         />
       )}
@@ -326,7 +384,8 @@ function FrequencyPicker({ value, onChange }: { value: Frequency; onChange: (f: 
   );
 }
 
-function RecipeSheet({ recipe, onClose, onEdit }: { recipe: Recipe; onClose: () => void; onEdit: () => void }) {
+function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; onClose: () => void; onEdit: () => void; onCompose: () => void }) {
+  const isCompose = Boolean(recipe.compose?.length);
   const { menu, week, shop, agenda, fid, recipes } = useFamily();
   const addToWeek = useAddToWeek();
   const toast = useToast();
@@ -362,18 +421,34 @@ function RecipeSheet({ recipe, onClose, onEdit }: { recipe: Recipe; onClose: () 
         <Stepper value={servings} min={1} max={20} onChange={setServings} label="Nombre de personnes" />
       </div>
 
-      <div className="ing-list" style={{ background: recipe.color }}>
-        <div className="section-title" style={{ margin: 0, color: 'var(--ink-2)' }}>
-          Ingrédients
-        </div>
-        {recipe.ingredients.length === 0 && <span className="sub">Aucun ingrédient.</span>}
-        {recipe.ingredients.map((i, k) => (
-          <div className="ing-row" key={k}>
-            <span>{i.name}</span>
-            <span>{formatQty(i.qty * factor, i.unit)}</span>
+      {isCompose ? (
+        <div className="ing-list" style={{ background: recipe.color }}>
+          <div className="section-title" style={{ margin: 0, color: 'var(--ink-2)' }}>
+            À composer
           </div>
-        ))}
-      </div>
+          {recipe.compose!.map((g) => (
+            <div key={g.id}>
+              <div style={{ fontWeight: 800 }}>{g.label}</div>
+              <div className="sub" style={{ color: 'var(--ink-2)' }}>
+                {g.options.join(', ') || 'Aucune option'}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="ing-list" style={{ background: recipe.color }}>
+          <div className="section-title" style={{ margin: 0, color: 'var(--ink-2)' }}>
+            Ingrédients
+          </div>
+          {recipe.ingredients.length === 0 && <span className="sub">Aucun ingrédient.</span>}
+          {recipe.ingredients.map((i, k) => (
+            <div className="ing-row" key={k}>
+              <span>{i.name}</span>
+              <span>{formatQty(i.qty * factor, i.unit)}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {recipe.steps.length > 0 && (
         <div>
@@ -391,11 +466,15 @@ function RecipeSheet({ recipe, onClose, onEdit }: { recipe: Recipe; onClose: () 
       <button
         className="btn btn-primary btn-block"
         onClick={() => {
+          if (isCompose) {
+            onCompose();
+            return;
+          }
           addToWeek(recipe, servings);
           onClose();
         }}
       >
-        Ajouter au menu · semaine {weekNumber(week)}
+        {isCompose ? 'Composer et ajouter au menu' : `Ajouter au menu · semaine ${weekNumber(week)}`}
       </button>
 
       {entries.length > 0 && (
@@ -404,7 +483,7 @@ function RecipeSheet({ recipe, onClose, onEdit }: { recipe: Recipe; onClose: () 
             <div className="menu-row" key={e.id}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 800 }}>Au menu cette semaine</div>
-                <div className="sub">Pour {e.servings} personne{e.servings > 1 ? 's' : ''}</div>
+                <div className="sub">{e.detail ?? `Pour ${e.servings} personne${e.servings > 1 ? 's' : ''}`}</div>
               </div>
               <ConfirmButton
                 className="btn"
@@ -466,6 +545,10 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
   const [photo, setPhoto] = useState<string | null>(recipe?.photo ?? null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [ingText, setIngText] = useState(recipe ? ingredientsToText(recipe.ingredients) : '');
+  const [composeOn, setComposeOn] = useState(Boolean(recipe?.compose?.length));
+  const [groups, setGroups] = useState<Array<ComposeGroup & { text: string }>>(() =>
+    (recipe?.compose?.length ? recipe.compose : DEFAULT_COMPOSE).map((g) => ({ ...g, text: g.options.join('\n') })),
+  );
   const [stepsText, setStepsText] = useState(recipe ? recipe.steps.join('\n') : '');
   const [touched, setTouched] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -517,7 +600,17 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
       minutes: parseInt(minutes, 10) || null,
       servings,
       color,
-      ingredients: parsed,
+      ingredients: composeOn ? [] : parsed,
+      compose: composeOn
+        ? groups.map(({ id, label, text }) => ({
+            id,
+            label,
+            options: text
+              .split('\n')
+              .map((o) => o.trim())
+              .filter(Boolean),
+          }))
+        : null,
       steps,
       createdBy: recipe?.createdBy,
     });
@@ -608,6 +701,25 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
         </div>
       </div>
 
+      <label className="row" style={{ fontWeight: 700, minHeight: 44 }}>
+        <input type="checkbox" checked={composeOn} onChange={(e) => setComposeOn(e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
+        Recette à composer : on choisit les ingrédients à chaque fois
+      </label>
+
+      {composeOn &&
+        groups.map((g, k) => (
+          <label className="field" key={g.id}>
+            {g.label}, un choix par ligne
+            <textarea
+              className="textarea"
+              rows={4}
+              value={g.text}
+              onChange={(e) => setGroups(groups.map((x, j) => (j === k ? { ...x, text: e.target.value } : x)))}
+            />
+          </label>
+        ))}
+
+      {!composeOn && (
       <label className="field">
         Ingrédients, un par ligne
         <textarea
@@ -618,8 +730,9 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
           placeholder={'600 g courgettes\n20 cl crème\n100 g gruyère râpé\n1 gousse d’ail'}
         />
       </label>
+      )}
 
-      {parsed.length > 0 && (
+      {!composeOn && parsed.length > 0 && (
         <div className="parsed" aria-label="Ingrédients reconnus">
           <div className="sub">Reconnu, avec le rayon pour les courses :</div>
           {parsed.map((i, k) => (
@@ -726,5 +839,112 @@ function TagsInput({ value, onChange, suggestions }: { value: string[]; onChange
         </div>
       )}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Miam composé : on coche dans chaque groupe                          */
+/* ------------------------------------------------------------------ */
+
+export function ComposeSheet({ recipe, onClose, onAdded }: { recipe: Recipe; onClose: () => void; onAdded?: (entryId: string) => void }) {
+  const { family, week } = useFamily();
+  const addToWeek = useAddToWeek();
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const groups = recipe.compose ?? [];
+  const all = groups.flatMap((g) => picked[g.id] ?? []);
+
+  const toggle = (g: string, o: string) => {
+    const cur = picked[g] ?? [];
+    setPicked({ ...picked, [g]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o] });
+  };
+
+  return (
+    <Sheet title={recipe.name} subtitle={`Choisissez la composition · semaine ${weekNumber(week)}`} onClose={onClose} tall>
+      {groups.map((g) => (
+        <div key={g.id} className="stack" style={{ gap: 8 }}>
+          <div className="section-title" style={{ margin: 0 }}>
+            {g.label}
+          </div>
+          <div className="chips wrap" role="group" aria-label={g.label}>
+            {g.options.map((o) => (
+              <button key={o} className="chip" aria-pressed={(picked[g.id] ?? []).includes(o)} onClick={() => toggle(g.id, o)}>
+                {o}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="hint" role="status">
+        {all.length ? `Votre assiette : ${all.join(', ')}` : 'Rien de choisi pour l’instant.'}
+      </p>
+      <button
+        className="btn btn-primary btn-block"
+        disabled={!all.length}
+        onClick={() => {
+          const ingredients = all.map((o) => parseIngredient(o, family.aisleMemory)).filter((x): x is Ingredient => x !== null);
+          const entryId = addToWeek(recipe, recipe.servings || 4, { ingredients, detail: all.join(' · ') });
+          onAdded?.(entryId);
+          onClose();
+        }}
+      >
+        Ajouter au menu
+      </button>
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalogue d'idées de recettes                                       */
+/* ------------------------------------------------------------------ */
+
+function CatalogSheet({ onClose }: { onClose: () => void }) {
+  const { fid, user, recipes } = useFamily();
+  const toast = useToast();
+  const missing = useMemo(() => missingFromCatalog(recipes), [recipes]);
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(missing.map((r) => r.name)));
+
+  return (
+    <Sheet title="Idées de recettes" subtitle="Décochez celles qui ne vous intéressent pas" onClose={onClose} tall>
+      <div className="list-card">
+        {missing.map((r) => {
+          const on = chosen.has(r.name);
+          return (
+            <label key={r.name} className="menu-row catalog-row">
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() => {
+                  const next = new Set(chosen);
+                  if (on) next.delete(r.name);
+                  else next.add(r.name);
+                  setChosen(next);
+                }}
+                style={{ width: 22, height: 22, flex: 'none' }}
+              />
+              <span className="dot" style={{ background: r.color }} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ fontWeight: 800, display: 'block' }}>{r.name}</span>
+                <span className="sub">
+                  {[FREQUENCIES.find((f) => f.id === r.frequency)?.label, ...(r.tags ?? [])].filter(Boolean).join(' · ')}
+                  {r.compose ? ' · à composer' : ''}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <button
+        className="btn btn-primary btn-block"
+        disabled={!chosen.size}
+        onClick={() => {
+          const list = missing.filter((r) => chosen.has(r.name));
+          addRecipes(fid, user.uid, list);
+          toast(`${list.length} recette${list.length > 1 ? 's' : ''} ajoutée${list.length > 1 ? 's' : ''}`);
+          onClose();
+        }}
+      >
+        Ajouter {chosen.size} recette{chosen.size > 1 ? 's' : ''}
+      </button>
+    </Sheet>
   );
 }

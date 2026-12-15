@@ -9,12 +9,12 @@ import {
 } from '../data/actions';
 import { useFamily, type FamilyData } from '../data/store';
 import { activityDef, activityLabel, allActivities, type ActivityDef } from '../lib/activities';
-import type { AgendaItem, MenuEntry, Slot } from '../lib/types';
+import type { AgendaItem, MenuEntry, Recipe, Slot } from '../lib/types';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
 import { ActivityTypeForm } from './ActivityTypes';
-import { useAddToWeek } from './Recipes';
+import { ComposeSheet, useAddToWeek } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, family: 3, walk: 4, batch: 5, sport: 6, stretch: 7 };
@@ -141,7 +141,7 @@ function MenuEntrySheet({ entry, days, onClose }: { entry: MenuEntry; days: Week
     .map((a) => `${days.find((d) => d.key === a.date)?.long.toLowerCase() ?? a.date} ${slotLabel(a.slot).toLowerCase()}`);
 
   return (
-    <Sheet title={entry.recipeName} subtitle={`${entry.servings} personne${entry.servings > 1 ? 's' : ''}`} onClose={onClose}>
+    <Sheet title={entry.recipeName} subtitle={entry.detail ?? `${entry.servings} personne${entry.servings > 1 ? 's' : ''}`} onClose={onClose}>
       <p className="hint" style={{ color: 'var(--ink-2)' }}>
         {where.length ? `Placé : ${where.join(', ')}.` : 'Pas encore placé : touchez un créneau de la semaine pour le placer.'}
       </p>
@@ -177,6 +177,9 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
         <span className="dot" style={{ background: itemColor(item, data) }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 800 }}>{label}</div>
+          {item.kind === 'meal' && data.menu.find((e) => e.id === item.menuEntryId)?.detail && (
+            <div className="sub">{data.menu.find((e) => e.id === item.menuEntryId)?.detail}</div>
+          )}
           {item.note && !editing && <div className="sub">{item.note}</div>}
         </div>
         {item.kind !== 'meal' && (
@@ -223,6 +226,7 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
   const toast = useToast();
   const addToWeek = useAddToWeek();
   const [catalog, setCatalog] = useState(false);
+  const [composeFor, setComposeFor] = useState<Recipe | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [who, setWho] = useState('');
@@ -291,7 +295,10 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
             onClose();
           }}
         >
-          {e.recipeName}
+          <span>
+            {e.recipeName}
+            {e.detail && <span className="sub" style={{ display: 'block', fontWeight: 600 }}>{e.detail}</span>}
+          </span>
           <span className="sub">{placedWhere(e.id)}</span>
         </button>
       ))}
@@ -305,13 +312,17 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
             className="option"
             style={{ background: r.color }}
             onClick={() => {
+              if (r.compose?.length) {
+                setComposeFor(r);
+                return;
+              }
               const entryId = addToWeek(r);
               addAgendaItem(fid, user.uid, { ...base, kind: 'meal', menuEntryId: entryId, recipeId: r.id });
               onClose();
             }}
           >
             {r.name}
-            <span className="sub">+ courses</span>
+            <span className="sub">{r.compose?.length ? 'à composer' : '+ courses'}</span>
           </button>
         ))}
 
@@ -397,6 +408,16 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
             Ajouter {isTask ? 'la tâche' : `« ${def.label} »`}
           </button>
         </form>
+      )}
+      {composeFor && (
+        <ComposeSheet
+          recipe={composeFor}
+          onClose={() => setComposeFor(null)}
+          onAdded={(entryId) => {
+            addAgendaItem(fid, user.uid, { ...base, kind: 'meal', menuEntryId: entryId, recipeId: composeFor.id });
+            onClose();
+          }}
+        />
       )}
     </Sheet>
   );

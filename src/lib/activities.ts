@@ -76,7 +76,7 @@ export function activityLabel(
 
 export const FREQUENCIES: Array<{ id: Frequency; label: string; plural: string }> = [
   { id: 'favori', label: 'Favori', plural: 'Favoris' },
-  { id: 'regulier', label: 'Récurrent', plural: 'Récurrents' },
+  { id: 'regulier', label: 'Régulier', plural: 'Réguliers' },
   { id: 'occasionnel', label: 'Occasionnel', plural: 'Occasionnels' },
 ];
 
@@ -85,7 +85,7 @@ export function frequencyOf(r: { frequency?: Frequency }): Frequency {
 }
 
 export function frequencyLabel(f: Frequency): string {
-  return FREQUENCIES.find((x) => x.id === f)?.label ?? 'Récurrent';
+  return FREQUENCIES.find((x) => x.id === f)?.label ?? 'Régulier';
 }
 
 /** Étiquettes libres d'une recette (les anciennes n'en ont qu'une, dans `tag`). */
