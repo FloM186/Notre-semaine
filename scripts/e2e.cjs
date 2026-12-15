@@ -85,10 +85,11 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   // 5. Maman voit les courses fusionnées
   await tab(b, 'Courses').click();
   const oignonB = b.getByRole('button', { name: /^Oignon/ });
-  await oignonB.filter({ hasText: '×2' }).waitFor({ timeout: 10000 });
+  await oignonB.filter({ hasText: 'Pâtes bolognaise, Curry de pois chiches' }).waitFor({ timeout: 10000 });
+  expect(!/\d+ ?(g|cl|ml|L)\b|×\d/.test(await b.locator('main').innerText()), 'aucune quantité affichée dans les courses');
   await b.getByRole('button', { name: /^Riz/ }).waitFor();
   await b.getByRole('button', { name: /^Pois chiches/ }).waitFor();
-  log('Maman voit la liste : oignons fusionnés (×2), riz, pois chiches…');
+  log('Maman voit la liste sans quantités : oignon (pour les deux recettes), riz, pois chiches…');
 
   // 6. Maman coche, Papa le voit
   await oignonB.click();
@@ -99,15 +100,14 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   // 7. Ajout manuel
   await b.locator('#new-item').fill('2 L lait');
   await b.locator('#new-item').press('Enter');
-  const laitA = a.getByRole('button', { name: /^Lait (?!de)/ });
+  const laitA = a.getByRole('button', { name: 'Lait', exact: true });
   await laitA.waitFor({ timeout: 10000 });
-  expect((await laitA.innerText()).includes('2 L'), 'lait 2 L');
   expect((await a.locator('section[aria-label="Crèmerie & œufs"]').innerText()).includes('Lait'), 'lait rangé en crèmerie');
   log('Maman ajoute « 2 L lait » → Papa le voit, rangé en crèmerie');
 
   // 8. Hors connexion : Maman coche au magasin sans réseau
   await ctxB.setOffline(true);
-  await b.getByRole('button', { name: /^Lait (?!de)/ }).click();
+  await b.getByRole('button', { name: 'Lait', exact: true }).click();
   await b.locator('.item.checked', { hasText: /^Lait(?! de)/ }).waitFor();
   await b.getByText('Hors connexion').waitFor();
   await shot(b, '04-courses-hors-ligne');

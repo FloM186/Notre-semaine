@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { addManualItem, deleteItems, setItemChecked, updateItem } from '../data/actions';
 import { useFamily } from '../data/store';
-import { AISLES, formatShoppingQty } from '../lib/ingredients';
-import type { ShoppingItem, Unit } from '../lib/types';
+import { AISLES } from '../lib/ingredients';
+import type { ShoppingItem } from '../lib/types';
 import { CheckIcon, DotsIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
 
-const UNITS: Unit[] = ['', 'g', 'ml', 'pot', 'boîte', 'sachet', 'brique', 'paquet', 'bouteille', 'barquette', 'tranche', 'gousse', 'botte', 'c. à s.', 'c. à c.', 'pincée'];
 
 export function SyncStatus() {
   const { shopSync, members, me } = useFamily();
@@ -66,7 +65,7 @@ export function ShoppingScreen() {
         <label className="sr-only" htmlFor="new-item">
           Ajouter un article
         </label>
-        <input id="new-item" className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex. 2 L lait, pain, 6 œufs" enterKeyHint="done" autoComplete="off" />
+        <input id="new-item" className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex. lait, pain, œufs" enterKeyHint="done" autoComplete="off" />
         <button className="btn btn-primary" type="submit" disabled={!text.trim()}>
           Ajouter
         </button>
@@ -90,7 +89,6 @@ export function ShoppingScreen() {
           </h2>
           <div className="list-card">
             {s.items.map((i) => {
-              const qty = formatShoppingQty(i.qty, i.unit);
               return (
                 <div key={i.id} className={`item${i.checked ? ' checked' : ''}`}>
                   <button className="item-toggle" aria-pressed={i.checked} onClick={() => setItemChecked(fid, user.uid, i, !i.checked)}>
@@ -101,7 +99,6 @@ export function ShoppingScreen() {
                       <span className="item-name">{i.name}</span>
                       {i.sources?.length > 0 && <span className="sub">Pour : {i.sources.join(', ')}</span>}
                     </span>
-                    {qty && <span className="item-qty">{qty}</span>}
                   </button>
                   <button className="item-edit" aria-label={`Modifier ${i.name}`} onClick={() => setEditing(i)}>
                     <DotsIcon size={20} />
@@ -136,8 +133,6 @@ export function ShoppingScreen() {
 function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void }) {
   const { fid, user } = useFamily();
   const [name, setName] = useState(item.name);
-  const [qty, setQty] = useState(item.qty > 0 ? String(Math.round(item.qty * 100) / 100).replace('.', ',') : '');
-  const [unit, setUnit] = useState<Unit>(item.unit);
   const [aisle, setAisle] = useState(item.aisle || 'Divers');
 
   return (
@@ -146,22 +141,6 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
         Nom
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
-      <div className="row">
-        <label className="field grow">
-          Quantité
-          <input className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Optionnelle" />
-        </label>
-        <label className="field grow">
-          Unité
-          <select className="select" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
-            {UNITS.map((u) => (
-              <option key={u} value={u}>
-                {u || 'pièce(s)'}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
       <label className="field">
         Rayon
         <select className="select" value={aisle} onChange={(e) => setAisle(e.target.value)}>
@@ -174,8 +153,7 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
       <button
         className="btn btn-primary btn-block"
         onClick={() => {
-          const q = parseFloat(qty.replace(',', '.'));
-          updateItem(fid, user.uid, item, { name: name.trim() || item.name, qty: Number.isFinite(q) && q > 0 ? q : 0, unit, aisle });
+          updateItem(fid, user.uid, item, { name: name.trim() || item.name, aisle });
           onClose();
         }}
       >

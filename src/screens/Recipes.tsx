@@ -20,7 +20,7 @@ import {
   updateRecipe,
 } from '../data/actions';
 import { useFamily, type FamilyData } from '../data/store';
-import { FREQUENCIES, compareRecipes, frequencyOf } from '../lib/activities';
+import { FREQUENCIES, compareRecipes, frequencyLabel, frequencyOf, recipeTags } from '../lib/activities';
 import {
   AISLES,
   formatQty,
@@ -33,7 +33,7 @@ import { compressPhoto } from '../lib/photo';
 import { RECIPE_COLORS, RECIPE_TAGS } from '../lib/seed';
 import type { Frequency, Recipe } from '../lib/types';
 import { weekNumber } from '../lib/week';
-import { ChevronRight, PlusIcon, SearchIcon } from '../ui/Icons';
+import { ChevronRight, CloseIcon, PlusIcon, SearchIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, useToast } from '../ui/kit';
 
 function useLatest<T>(value: T) {
@@ -62,9 +62,9 @@ export function useAddToWeek() {
 }
 
 function recipeMeta(r: Recipe): string {
-  const parts = [];
+  const parts = [frequencyLabel(frequencyOf(r))];
   if (r.minutes) parts.push(`${r.minutes} min`);
-  parts.push(`${r.ingredients.length} ingrédient${r.ingredients.length > 1 ? 's' : ''}`);
+  else parts.push(`${r.ingredients.length} ingr.`);
   return parts.join(' · ');
 }
 
@@ -88,6 +88,7 @@ export function RecipesScreen() {
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState<string | null>(null);
+  const [freq, setFreq] = useState<Frequency | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Recipe | 'new' | null>(null);
   const lastDrag = useRef(0);
@@ -103,15 +104,17 @@ export function RecipesScreen() {
     return m;
   }, [menu]);
 
-  const tags = useMemo(() => [...new Set(recipes.map((r) => r.tag).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')), [recipes]);
+  const tags = useMemo(() => [...new Set(recipes.flatMap(recipeTags))].sort((a, b) => a.localeCompare(b, 'fr')), [recipes]);
   const q = normalizeName(query);
   const filtered = recipes.filter(
     (r) =>
-      (!tag || r.tag === tag) &&
+      (!tag || recipeTags(r).includes(tag)) &&
+      (!freq || frequencyOf(r) === freq) &&
       (!q || normalizeName(r.name).includes(q) || r.ingredients.some((i) => normalizeName(i.name).includes(q))),
   );
   const sections = FREQUENCIES.map((f) => ({ ...f, items: sectionOf(filtered, f.id) })).filter((s) => s.items.length);
   const canReorder = !q && !tag;
+  const filtersOn = Boolean(tag || freq);
   const open = openId ? recipes.find((r) => r.id === openId) : undefined;
 
   const onDragEnd = (e: DragEndEvent) => {
@@ -148,17 +151,44 @@ export function RecipesScreen() {
         <input type="search" placeholder="Recette ou ingrédient" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
 
-      {tags.length > 1 && (
-        <div className="chips" role="group" aria-label="Filtrer par catégorie">
-          <button className="chip" aria-pressed={tag === null} onClick={() => setTag(null)}>
+      <div className="filter-row">
+        <span className="filter-label">Fréquence</span>
+        <div className="chips" role="group" aria-label="Filtrer par fréquence">
+          <button className="chip" aria-pressed={freq === null} onClick={() => setFreq(null)}>
             Toutes
           </button>
-          {tags.map((t) => (
-            <button key={t} className="chip" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>
-              {t}
+          {FREQUENCIES.map((f) => (
+            <button key={f.id} className="chip" aria-pressed={freq === f.id} onClick={() => setFreq(freq === f.id ? null : f.id)}>
+              {f.plural}
             </button>
           ))}
         </div>
+      </div>
+      {tags.length > 0 && (
+        <div className="filter-row">
+          <span className="filter-label">Étiquettes</span>
+          <div className="chips" role="group" aria-label="Filtrer par étiquette">
+            <button className="chip" aria-pressed={tag === null} onClick={() => setTag(null)}>
+              Toutes
+            </button>
+            {tags.map((t) => (
+              <button key={t} className="chip" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {filtersOn && (
+        <button
+          className="link-btn"
+          onClick={() => {
+            setTag(null);
+            setFreq(null);
+          }}
+        >
+          Effacer les filtres
+        </button>
       )}
 
       <p className="hint">
@@ -258,7 +288,14 @@ function SortableTile({
         {r.photo && <img className="tile-photo" src={r.photo} alt="" draggable={false} />}
         <span className="tile-body">
           <span className="tile-top">
-            <span className="tile-tag">{r.tag || 'Recette'}</span>
+            {recipeTags(r).length > 0 ? (
+              <span className="tile-tag">
+                {recipeTags(r)[0]}
+                {recipeTags(r).length > 1 ? ` +${recipeTags(r).length - 1}` : ''}
+              </span>
+            ) : (
+              <span />
+            )}
             {count > 0 && <span className="tile-count">×{count}</span>}
           </span>
           <span className="tile-name">{r.name}</span>
@@ -308,7 +345,7 @@ function RecipeSheet({ recipe, onClose, onEdit }: { recipe: Recipe; onClose: () 
   };
 
   return (
-    <Sheet title={recipe.name} subtitle={[recipe.tag, recipe.minutes ? `${recipe.minutes} min` : ''].filter(Boolean).join(' · ')} onClose={onClose}>
+    <Sheet title={recipe.name} subtitle={[recipeTags(recipe).join(', '), recipe.minutes ? `${recipe.minutes} min` : ''].filter(Boolean).join(' · ')} onClose={onClose}>
       {recipe.photo && <img className="sheet-photo" src={recipe.photo} alt={`Photo : ${recipe.name}`} />}
 
       <FrequencyPicker
@@ -421,7 +458,7 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
   const { fid, user, family, recipes } = useFamily();
   const toast = useToast();
   const [name, setName] = useState(recipe?.name ?? '');
-  const [tag, setTag] = useState(recipe?.tag ?? '');
+  const [tags, setTags] = useState<string[]>(recipe ? recipeTags(recipe) : []);
   const [frequency, setFrequency] = useState<Frequency>(recipe ? frequencyOf(recipe) : 'regulier');
   const [minutes, setMinutes] = useState(recipe?.minutes ? String(recipe.minutes) : '');
   const [servings, setServings] = useState(recipe?.servings ?? 4);
@@ -472,7 +509,8 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
     const id = saveRecipe(fid, user.uid, {
       id: recipe?.id,
       name: n,
-      tag: tag.trim(),
+      tag: tags[0] ?? '',
+      tags,
       frequency,
       order: changedSection ? (sectionOf(recipes, frequency).at(-1)?.order ?? 0) + 10 : recipe?.order,
       photo,
@@ -510,16 +548,13 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
         <FrequencyPicker value={frequency} onChange={setFrequency} />
       </div>
 
+      <TagsInput
+        value={tags}
+        onChange={setTags}
+        suggestions={[...new Set([...recipes.flatMap(recipeTags), ...RECIPE_TAGS])].sort((a, b) => a.localeCompare(b, 'fr'))}
+      />
+
       <div className="row" style={{ alignItems: 'flex-end' }}>
-        <label className="field grow">
-          Catégorie
-          <input className="input" list="recipe-tags" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Classique, Végé…" />
-          <datalist id="recipe-tags">
-            {RECIPE_TAGS.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-        </label>
         <label className="field" style={{ width: 110 }}>
           Minutes
           <input className="input" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))} placeholder="30" />
@@ -623,5 +658,73 @@ function RecipeEditor({ recipe, onClose, onSaved }: { recipe: Recipe | null; onC
         Enregistrer la recette
       </button>
     </Sheet>
+  );
+}
+
+/** Étiquettes libres : on tape puis Entrée (ou virgule) ; chaque étiquette devient une pastille. */
+function TagsInput({ value, onChange, suggestions }: { value: string[]; onChange: (v: string[]) => void; suggestions: string[] }) {
+  const [draft, setDraft] = useState('');
+  const add = (raw: string) => {
+    const parts = raw
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((t) => t.charAt(0).toUpperCase() + t.slice(1));
+    const next = [...value];
+    for (const p of parts) if (!next.some((t) => t.toLowerCase() === p.toLowerCase())) next.push(p);
+    onChange(next);
+    setDraft('');
+  };
+  const free = suggestions.filter((t) => !value.some((v) => v.toLowerCase() === t.toLowerCase()));
+
+  return (
+    <div className="field">
+      <label htmlFor="tags-input">Étiquettes</label>
+      {value.length > 0 && (
+        <div className="chips wrap">
+          {value.map((t) => (
+            <span key={t} className="tag-pill">
+              {t}
+              <button type="button" className="tag-remove" aria-label={`Retirer l’étiquette ${t}`} onClick={() => onChange(value.filter((x) => x !== t))}>
+                <CloseIcon size={14} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="row">
+        <input
+          id="tags-input"
+          className="input grow"
+          value={draft}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v.endsWith(',')) add(v);
+            else setDraft(v);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add(draft);
+            }
+          }}
+          placeholder="Ex. Four, Hiver, Enfants"
+          enterKeyHint="done"
+          autoComplete="off"
+        />
+        <button type="button" className="btn" disabled={!draft.trim()} onClick={() => add(draft)}>
+          Ajouter
+        </button>
+      </div>
+      {free.length > 0 && (
+        <div className="chips wrap" role="group" aria-label="Suggestions d’étiquettes">
+          {free.slice(0, 10).map((t) => (
+            <button key={t} type="button" className="chip chip-small" onClick={() => onChange([...value, t])}>
+              + {t}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

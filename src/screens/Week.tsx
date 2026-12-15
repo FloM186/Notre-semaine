@@ -8,11 +8,12 @@ import {
   setAgendaNote,
 } from '../data/actions';
 import { useFamily, type FamilyData } from '../data/store';
-import { ACTIVITIES, activityDef, activityLabel } from '../lib/activities';
-import type { ActivityKind, AgendaItem, MenuEntry, Slot } from '../lib/types';
+import { activityDef, activityLabel, allActivities, type ActivityDef } from '../lib/activities';
+import type { AgendaItem, MenuEntry, Slot } from '../lib/types';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
+import { ActivityTypeForm } from './ActivityTypes';
 import { useAddToWeek } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -26,12 +27,12 @@ export function itemLabel(item: AgendaItem, data: Data): string {
     return entry?.recipeName ?? data.recipesById.get(item.recipeId ?? '')?.name ?? 'Repas';
   }
   const who = item.memberId ? data.family.members?.[item.memberId]?.name : undefined;
-  return activityLabel(item, who);
+  return activityLabel(item, who, data.family.activityTypes);
 }
 
 export function itemColor(item: AgendaItem, data: Data): string {
   if (item.kind === 'meal') return data.recipesById.get(item.recipeId ?? '')?.color ?? 'var(--task-soft)';
-  return activityDef(item.kind)?.soft ?? 'var(--task-soft)';
+  return activityDef(item.kind, data.family.activityTypes, item)?.soft ?? 'var(--task-soft)';
 }
 
 /* ------------------------------------------------------------------ */
@@ -222,18 +223,23 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
   const toast = useToast();
   const addToWeek = useAddToWeek();
   const [catalog, setCatalog] = useState(false);
-  const [kind, setKind] = useState<ActivityKind | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [who, setWho] = useState('');
   const [text, setText] = useState('');
   const items = agenda.filter((a) => a.date === day.key && a.slot === slot);
   const title = `${day.long} ${day.dayOfMonth} · ${slotLabel(slot)}`;
   const base = { week, date: day.key, slot };
-  const def = kind ? activityDef(kind) : undefined;
+  const keyOf = (d: ActivityDef) => (d.activityId ? `custom:${d.activityId}` : d.kind);
+  const defs = allActivities(data.family.activityTypes);
+  const def = defs.find((d) => keyOf(d) === selected);
+  const kind = def?.kind;
   const isTask = kind === 'task';
 
-  const chooseKind = (k: ActivityKind) => {
-    setKind(k);
-    setWho(activityDef(k)?.needsMember ? me.id : '');
+  const choose = (d: ActivityDef) => {
+    setSelected(keyOf(d));
+    setCreating(false);
+    setWho(d.needsMember ? me.id : '');
   };
 
   const placedWhere = (entryId: string) => {
@@ -252,10 +258,13 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
       memberId: who || undefined,
       text: isTask ? t : undefined,
       note: !isTask && t ? t : undefined,
+      activityId: def.activityId,
+      label: def.activityId ? def.label : undefined,
       done: false,
     });
     const person = members.find((m) => m.id === who)?.name;
-    toast(`Ajouté à l’agenda : ${activityLabel({ kind, text: t }, person)} (${day.short.toLowerCase()} ${slotLabel(slot).toLowerCase()})`);
+    const label = isTask ? t : def.label;
+    toast(`Ajouté à l’agenda : ${person ? `${label} · ${person}` : label} (${day.short.toLowerCase()} ${slotLabel(slot).toLowerCase()})`);
     onClose();
   };
 
@@ -308,19 +317,45 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
 
       <div className="section-title">Activité</div>
       <div className="chips wrap" role="radiogroup" aria-label="Type d’activité">
-        {ACTIVITIES.map((a) => (
-          <button
-            key={a.kind}
-            className="chip activity-chip"
-            role="radio"
-            aria-checked={kind === a.kind}
-            style={{ background: kind === a.kind ? a.strong : a.soft, borderColor: a.strong, color: kind === a.kind ? '#fff' : undefined }}
-            onClick={() => chooseKind(a.kind)}
-          >
-            {a.label}
-          </button>
-        ))}
+        {defs.map((a) => {
+          const on = selected === keyOf(a);
+          return (
+            <button
+              key={keyOf(a)}
+              className="chip activity-chip"
+              role="radio"
+              aria-checked={on}
+              style={{ background: on ? a.strong : a.soft, borderColor: a.strong, color: on ? '#fff' : undefined }}
+              onClick={() => choose(a)}
+            >
+              {a.label}
+            </button>
+          );
+        })}
+        <button
+          className="chip"
+          aria-expanded={creating}
+          onClick={() => {
+            setCreating(!creating);
+            setSelected(null);
+          }}
+        >
+          + Nouvelle
+        </button>
       </div>
+
+      {creating && (
+        <div className="card">
+          <ActivityTypeForm
+            submitLabel="Créer et choisir"
+            onDone={(t) => {
+              setCreating(false);
+              setSelected(`custom:${t.id}`);
+              setWho('');
+            }}
+          />
+        </div>
+      )}
 
       {def && (
         <form className="card stack" onSubmit={addActivity}>
@@ -359,7 +394,7 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
             />
           </label>
           <button className="btn btn-primary" type="submit" disabled={isTask && !text.trim()}>
-            Ajouter {def.label === 'Tâche' ? 'la tâche' : `« ${def.label} »`}
+            Ajouter {isTask ? 'la tâche' : `« ${def.label} »`}
           </button>
         </form>
       )}

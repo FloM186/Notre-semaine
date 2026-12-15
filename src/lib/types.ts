@@ -29,8 +29,10 @@ export type Frequency = 'favori' | 'regulier' | 'occasionnel';
 export interface Recipe {
   id: string;
   name: string;
-  /** Catégorie libre : Classique, Végé, Rapide… */
+  /** Ancienne étiquette unique (conservée pour compatibilité) : voir tags. */
   tag: string;
+  /** Étiquettes libres : Classique, Four, Hiver… */
+  tags?: string[];
   /** Absent sur les anciennes recettes : « régulier » par défaut. */
   frequency?: Frequency;
   /** Position choisie à la main dans sa section (glisser-déposer). */
@@ -66,6 +68,7 @@ export interface Family {
   memberUids: string[];
   members: Record<string, Member>;
   aisleMemory?: Record<string, string>;
+  activityTypes?: Record<string, ActivityType>;
 }
 
 export interface ShoppingItem {
@@ -100,7 +103,15 @@ export interface MenuEntry {
 }
 
 export type Slot = 'matin' | 'midi' | 'aprem' | 'soir';
-export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'batch' | 'task';
+export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'batch' | 'task' | 'custom';
+
+/** Type d'activité créé par la famille (« Piscine », « Jardinage »…). */
+export interface ActivityType {
+  id: string;
+  label: string;
+  /** Index dans la palette CUSTOM_COLORS. */
+  color: number;
+}
 export type AgendaKind = 'meal' | ActivityKind;
 
 export interface AgendaItem {
@@ -114,6 +125,9 @@ export interface AgendaItem {
   memberId?: string;
   /** Intitulé d'une tâche. */
   text?: string;
+  /** Activité personnalisée : son type, et son nom au moment de l'ajout (si le type est supprimé). */
+  activityId?: string;
+  label?: string;
   /** Petit commentaire facultatif (« ciné puis resto », « préparer 3 plats »…). */
   note?: string;
   done?: boolean;

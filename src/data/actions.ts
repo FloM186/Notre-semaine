@@ -18,6 +18,7 @@ import { db } from '../firebase';
 import { aggregateIngredients, normalizeName, parseIngredient, type AggregatedIngredient } from '../lib/ingredients';
 import { MEMBER_COLORS, seedRecipes } from '../lib/seed';
 import type {
+  ActivityType,
   AgendaItem,
   Contribution,
   Ingredient,
@@ -155,6 +156,16 @@ export function removeProfile(fid: string, memberId: string) {
   run(updateDoc(familyRef(fid), new FieldPath('members', memberId), deleteField()));
 }
 
+/* Types d'activités créés par la famille */
+
+export function saveActivityType(fid: string, type: ActivityType) {
+  run(updateDoc(familyRef(fid), new FieldPath('activityTypes', type.id), type));
+}
+
+export function deleteActivityType(fid: string, id: string) {
+  run(updateDoc(familyRef(fid), new FieldPath('activityTypes', id), deleteField()));
+}
+
 /** Retient le rayon choisi pour un produit : les prochaines fois, il sera deviné juste. */
 export function rememberAisles(fid: string, choices: Record<string, string>) {
   const entries = Object.entries(choices);
@@ -170,7 +181,9 @@ export function rememberAisles(fid: string, choices: Record<string, string>) {
 /* ------------------------------------------------------------------ */
 
 export function saveRecipe(fid: string, uid: string, recipe: Omit<Recipe, 'id'> & { id?: string }): string {
-  const { id, ...data } = recipe;
+  const { id, ...rest } = recipe;
+  // `tag` (première étiquette) reste rempli pour les versions précédentes de l'appli.
+  const data = rest.tags ? { ...rest, tag: rest.tags[0] ?? '' } : rest;
   const ref = id ? doc(sub(fid, 'recipes'), id) : doc(sub(fid, 'recipes'));
   run(setDoc(ref, { ...data, createdBy: data.createdBy ?? uid, updatedAt: serverTimestamp() }));
   return ref.id;

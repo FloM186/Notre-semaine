@@ -34,9 +34,9 @@ const expect = (c, m) => {
   await page.getByRole('button', { name: 'Connexion de test' }).click();
   await page.getByLabel('Votre prénom').fill('Papa');
   await page.getByRole('button', { name: 'Créer la famille' }).click();
-  await page.locator('section[aria-label="Réguliers"]').waitFor();
-  expect((await sectionNames('Réguliers')).length === 6, 'les 6 recettes d’exemple sont « régulières »');
-  log('Recettes rangées par fréquence (anciennes recettes : « Réguliers »)');
+  await page.locator('section[aria-label="Récurrents"]').waitFor();
+  expect((await sectionNames('Récurrents')).length === 6, 'les 6 recettes d’exemple sont « régulières »');
+  log('Recettes rangées par fréquence (anciennes recettes : « Récurrents »)');
 
   // 1. Fréquence depuis la fiche
   await page.locator('.tile', { hasText: 'Quiche lorraine' }).getByRole('button', { name: /Voir la recette/ }).click();
@@ -50,13 +50,13 @@ const expect = (c, m) => {
   log('Quiche → Favoris, Omelette → Occasionnels');
 
   // 2. Appui long puis glisser, au doigt
-  let names = await sectionNames('Réguliers');
+  let names = await sectionNames('Récurrents');
   expect(names[0] === 'Curry de pois chiches' && names.at(-1) === 'Saumon, riz et brocoli', `ordre initial ${names}`);
   const saumon = page.locator('.tile', { hasText: 'Saumon, riz et brocoli' });
   const curry = page.locator('.tile', { hasText: 'Curry de pois chiches' });
   await page.evaluate(() => {
     const main = document.querySelector('.main');
-    const sec = document.querySelector('section[aria-label="Réguliers"]');
+    const sec = document.querySelector('section[aria-label="Récurrents"]');
     main.scrollBy(0, sec.getBoundingClientRect().top - main.getBoundingClientRect().top - 8);
   });
   await page.waitForTimeout(200);
@@ -78,21 +78,21 @@ const expect = (c, m) => {
   await page.waitForTimeout(250);
   await touch('touchEnd');
   await page.waitForTimeout(800);
-  names = await sectionNames('Réguliers');
+  names = await sectionNames('Récurrents');
   expect(names[0] === 'Saumon, riz et brocoli', `Saumon en tête après glisser-déposer (${names})`);
   expect((await page.locator('.tile.in-week').count()) === 0, 'l’appui long n’a pas ajouté la recette au menu');
   await page.reload();
-  await page.locator('section[aria-label="Réguliers"]').waitFor();
-  names = await sectionNames('Réguliers');
+  await page.locator('section[aria-label="Récurrents"]').waitFor();
+  names = await sectionNames('Récurrents');
   expect(names[0] === 'Saumon, riz et brocoli', `ordre conservé après rechargement (${names})`);
-  log(`Appui long + glisser au doigt : Saumon passe en tête des réguliers, ordre conservé (${names.join(' › ')})`);
+  log(`Appui long + glisser au doigt : Saumon passe en tête des récurrents, ordre conservé (${names.join(' › ')})`);
 
   // 3. Boutons Avant / Après (accessibles au clavier)
   await page.locator('.tile', { hasText: 'Curry de pois chiches' }).getByRole('button', { name: /Voir la recette/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Après' }).click();
   await page.getByRole('button', { name: 'Fermer' }).click();
   await page.waitForTimeout(400);
-  names = await sectionNames('Réguliers');
+  names = await sectionNames('Récurrents');
   expect(names.indexOf('Curry de pois chiches') === 2, `Curry descend d’un cran (${names})`);
   log('Bouton « Après » dans la fiche : la recette descend d’un cran');
 

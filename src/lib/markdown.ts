@@ -1,4 +1,4 @@
-import { FREQUENCIES, activityLabel, compareRecipes, frequencyLabel, frequencyOf } from './activities';
+import { FREQUENCIES, activityLabel, compareRecipes, frequencyLabel, frequencyOf, recipeTags } from './activities';
 import { ingredientsToText, normalizeName } from './ingredients';
 import { photoBytes } from './photo';
 import { memberProgress } from './stars';
@@ -13,7 +13,7 @@ export interface BackupFile {
 }
 
 export interface BackupInput {
-  family: Pick<Family, 'name' | 'members'>;
+  family: Pick<Family, 'name' | 'members' | 'activityTypes'>;
   recipes: Recipe[];
   menu: MenuEntry[];
   agenda: AgendaItem[];
@@ -100,11 +100,11 @@ export function recipeFileNames(recipes: Recipe[]): Map<string, string> {
 export function recipeToMarkdown(r: Recipe, photoFile?: string): string {
   const parts = [
     frontmatter({
-      categorie: r.tag,
+      etiquettes: recipeTags(r),
       frequence: frequencyLabel(frequencyOf(r)),
       duree_min: r.minutes ?? null,
       personnes: r.servings,
-      tags: ['recette', ...(r.tag ? [tagOf(r.tag)] : []), tagOf(frequencyLabel(frequencyOf(r)))],
+      tags: ['recette', ...recipeTags(r).map(tagOf), tagOf(frequencyLabel(frequencyOf(r)))],
     }),
     '',
     `# ${r.name}`,
@@ -130,6 +130,7 @@ export function weekToMarkdown(
   agenda: AgendaItem[],
   members: Member[],
   recipeLink: (recipeId: string, fallbackName: string) => string,
+  activityTypes?: Family['activityTypes'],
 ): string {
   const days = weekDays(weekId);
   const { year, week } = parseWeekId(weekId);
@@ -166,7 +167,7 @@ export function weekToMarkdown(
         lines.push(`- ${slot} : ${recipeLink(i.recipeId ?? '', entry?.recipeName ?? 'Repas')}`);
       } else {
         const note = i.note ? ` — ${i.note}` : '';
-        lines.push(`- [${i.done ? 'x' : ' '}] ${slot} : ${activityLabel(i, who(i.memberId))}${note}`);
+        lines.push(`- [${i.done ? 'x' : ' '}] ${slot} : ${activityLabel(i, who(i.memberId), activityTypes)}${note}`);
       }
     }
     lines.push('');
@@ -209,7 +210,7 @@ function indexMarkdown(input: BackupInput, names: Map<string, string>, weekIds: 
     const list = input.recipes.filter((r) => frequencyOf(r) === f.id).sort(compareRecipes);
     if (!list.length) continue;
     lines.push(`### ${f.plural}`, '');
-    list.forEach((r) => lines.push(`- [[${names.get(r.id)}]]${r.tag ? ` · ${r.tag}` : ''}`));
+    list.forEach((r) => lines.push(`- [[${names.get(r.id)}]]${recipeTags(r).length ? ` · ${recipeTags(r).join(', ')}` : ''}`));
     lines.push('');
   }
   if (weekIds.length) {
@@ -263,24 +264,34 @@ export function buildBackup(input: BackupInput): BackupFile[] {
         input.agenda.filter((a) => a.week === w),
         members,
         link,
+        input.family.activityTypes,
       ),
     });
   }
 
   // On ne garde que les champs utiles (pas d'horodatages Firestore).
-  const recipe = ({ id, name, tag, frequency, order, minutes, servings, color, ingredients, steps }: Recipe) => ({
-    id, name, tag, frequency: frequency ?? 'regulier', order: order ?? null, minutes, servings, color, ingredients, steps,
+  const recipe = (r: Recipe) => ({
+    id: r.id,
+    name: r.name,
+    tags: recipeTags(r),
+    frequency: frequencyOf(r),
+    order: r.order ?? null,
+    minutes: r.minutes,
+    servings: r.servings,
+    color: r.color,
+    ingredients: r.ingredients,
+    steps: r.steps,
   });
   const entry = ({ id, week, recipeId, recipeName, servings }: MenuEntry) => ({ id, week, recipeId, recipeName, servings });
-  const item = ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, done }: AgendaItem) =>
-    ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, done });
+  const item = ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, activityId, label, done }: AgendaItem) =>
+    ({ id, week, date, slot, kind, menuEntryId, recipeId, memberId, text, note, activityId, label, done });
   files.push({
     path: JSON_FILE,
     content: JSON.stringify(
       {
         format: 'notre-semaine',
         version: 1,
-        famille: { nom: input.family.name, membres: members },
+        famille: { nom: input.family.name, membres: members, activites: Object.values(input.family.activityTypes ?? {}) },
         recettes: input.recipes.map(recipe),
         menu: input.menu.map(entry),
         agenda: input.agenda.map(item),

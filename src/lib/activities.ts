@@ -1,4 +1,4 @@
-import type { ActivityKind, AgendaItem, Frequency } from './types';
+import type { ActivityKind, ActivityType, AgendaItem, Frequency, Recipe } from './types';
 
 export interface ActivityDef {
   kind: ActivityKind;
@@ -9,6 +9,8 @@ export interface ActivityDef {
   strong: string;
   /** La personne est obligatoire (objectifs de sport). */
   needsMember: boolean;
+  /** Identifiant d'un type personnalisé. */
+  activityId?: string;
 }
 
 export const ACTIVITIES: ActivityDef[] = [
@@ -21,21 +23,60 @@ export const ACTIVITIES: ActivityDef[] = [
   { kind: 'task', label: 'Tâche', soft: '#ecebe6', strong: '#6b726e', needsMember: false },
 ];
 
+/** Couleurs proposées pour les activités créées par la famille. */
+export const CUSTOM_COLORS: Array<{ soft: string; strong: string }> = [
+  { soft: '#d3ecef', strong: '#1d7f8c' },
+  { soft: '#fde0d6', strong: '#c25332' },
+  { soft: '#e8e2f8', strong: '#6a54c4' },
+  { soft: '#e2efcf', strong: '#5a8a1c' },
+  { soft: '#f9dcec', strong: '#b03c7d' },
+  { soft: '#f1e6d6', strong: '#8c6237' },
+];
+
 const BY_KIND = new Map(ACTIVITIES.map((a) => [a.kind, a]));
 
-export function activityDef(kind: string): ActivityDef | undefined {
+export type ActivityTypes = Record<string, ActivityType> | undefined;
+
+export function customDef(t: ActivityType): ActivityDef {
+  const c = CUSTOM_COLORS[t.color % CUSTOM_COLORS.length] ?? CUSTOM_COLORS[0];
+  return { kind: 'custom', label: t.label, soft: c.soft, strong: c.strong, needsMember: false, activityId: t.id };
+}
+
+/** Toutes les activités proposées dans un créneau : celles de base, puis celles de la famille. */
+export function allActivities(types: ActivityTypes): ActivityDef[] {
+  const custom = Object.values(types ?? {})
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+    .map(customDef);
+  return [...ACTIVITIES, ...custom];
+}
+
+/** Définition d'un élément d'agenda (couleurs, libellé de base), activités personnalisées comprises. */
+export function activityDef(kind: string, types?: ActivityTypes, item?: Pick<AgendaItem, 'activityId' | 'label'>): ActivityDef | undefined {
+  if (kind === 'custom') {
+    const t = item?.activityId ? types?.[item.activityId] : undefined;
+    if (t) return customDef(t);
+    return { kind: 'custom', label: item?.label ?? 'Activité', soft: '#ecebe6', strong: '#6b726e', needsMember: false };
+  }
   return BY_KIND.get(kind as ActivityKind);
 }
 
 /** Libellé court d'un élément d'agenda hors repas : « Sport · Papa », « Balade », « Dentiste · Maman ». */
-export function activityLabel(item: Pick<AgendaItem, 'kind' | 'text'>, who?: string): string {
-  const base = item.kind === 'task' ? item.text || 'Tâche' : activityDef(item.kind)?.label ?? 'Activité';
+export function activityLabel(
+  item: Pick<AgendaItem, 'kind' | 'text' | 'activityId' | 'label'>,
+  who?: string,
+  types?: ActivityTypes,
+): string {
+  const base = item.kind === 'task' ? item.text || 'Tâche' : activityDef(item.kind, types, item)?.label ?? 'Activité';
   return who ? `${base} · ${who}` : base;
 }
 
+/* ------------------------------------------------------------------ */
+/* Recettes : fréquence et étiquettes                                  */
+/* ------------------------------------------------------------------ */
+
 export const FREQUENCIES: Array<{ id: Frequency; label: string; plural: string }> = [
   { id: 'favori', label: 'Favori', plural: 'Favoris' },
-  { id: 'regulier', label: 'Régulier', plural: 'Réguliers' },
+  { id: 'regulier', label: 'Récurrent', plural: 'Récurrents' },
   { id: 'occasionnel', label: 'Occasionnel', plural: 'Occasionnels' },
 ];
 
@@ -44,7 +85,13 @@ export function frequencyOf(r: { frequency?: Frequency }): Frequency {
 }
 
 export function frequencyLabel(f: Frequency): string {
-  return FREQUENCIES.find((x) => x.id === f)?.label ?? 'Régulier';
+  return FREQUENCIES.find((x) => x.id === f)?.label ?? 'Récurrent';
+}
+
+/** Étiquettes libres d'une recette (les anciennes n'en ont qu'une, dans `tag`). */
+export function recipeTags(r: Pick<Recipe, 'tag' | 'tags'>): string[] {
+  const list = r.tags ?? (r.tag ? [r.tag] : []);
+  return [...new Set(list.map((t) => t.trim()).filter(Boolean))];
 }
 
 /** Ordre d'affichage : position choisie à la main, puis nom. */

@@ -5,6 +5,8 @@ import { familyProgress, type MemberProgress } from '../lib/stars';
 import { SLOTS, slotLabel, weekDays } from '../lib/week';
 import { CheckIcon, StarIcon } from '../ui/Icons';
 import { initials } from '../ui/kit';
+import { ActivityTypesManager } from './ActivityTypes';
+import { StarsChart } from './StarsChart';
 
 function ProgressRow({ label, done, planned, quota, color }: { label: string; done: number; planned: number; quota: number; color: string }) {
   if (quota === 0) return null;
@@ -82,6 +84,7 @@ export function SportScreen({ onGoWeek, onOpenFamily }: { onGoWeek: () => void; 
               ? `Semaine parfaite : ${stars} étoiles sur ${max}. Bravo à tous !`
               : `Défi famille : ${stars} / ${max} étoiles. Encore ${left} pour une semaine parfaite.`}
           </div>
+          <StarsChart />
         </>
       )}
 
@@ -95,9 +98,9 @@ export function SportScreen({ onGoWeek, onOpenFamily }: { onGoWeek: () => void; 
             const who = s.memberId ? family.members?.[s.memberId]?.name : undefined;
             return (
               <div className="menu-row" key={s.id}>
-                <span className="dot" style={{ background: activityDef(s.kind)?.strong ?? 'var(--muted)' }} />
+                <span className="dot" style={{ background: activityDef(s.kind, family.activityTypes, s)?.strong ?? 'var(--muted)' }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 800 }}>{activityLabel(s, who)}</div>
+                  <div style={{ fontWeight: 800 }}>{activityLabel(s, who, family.activityTypes)}</div>
                   <div className="sub">
                     {d ? `${d.long} ${d.dayOfMonth}` : s.date} · {slotLabel(s.slot).toLowerCase()}
                     {s.note ? ` · ${s.note}` : ''}
@@ -116,6 +119,9 @@ export function SportScreen({ onGoWeek, onOpenFamily }: { onGoWeek: () => void; 
       <button className="btn btn-primary btn-block" onClick={onGoWeek}>
         Placer une activité dans l’agenda
       </button>
+
+      <div className="section-title">Gérer les activités</div>
+      <ActivityTypesManager />
     </div>
   );
 }
