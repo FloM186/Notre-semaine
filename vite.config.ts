@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: 'Notre semaine',
         description: 'Recettes, menu de la semaine, courses partagées et défis sport en famille.',
         lang: 'fr',
-        theme_color: '#2E7D5B',
-        background_color: '#F7F6F2',
+        theme_color: '#F5EFE6',
+        background_color: '#F5EFE6',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

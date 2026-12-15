@@ -15,6 +15,12 @@ C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android de
 - **Famille** : invitation par code à 6 caractères, profils enfants sans compte, objectifs, couleurs et installation sur le téléphone.
 - **Sauvegarde Obsidian** : chaque recette et chaque semaine deviennent une note Markdown envoyée dans un dossier Dropbox de votre choix, par exemple dans votre coffre Obsidian. Il y a aussi une note d'accueil qui relie tout et un JSON complet pour une restauration future. La sauvegarde est automatique une fois par jour à l'ouverture de l'appli sur le téléphone connecté, ou manuelle. Seuls les fichiers modifiés sont renvoyés. Une copie .zip est aussi téléchargeable.
 
+### Look
+
+Style « Doux et chaleureux » : fond crème, accent terracotta, tuiles pastel, police ronde (Nunito), grands arrondis et ombres légères.
+- **Mode nuit :** il suit le réglage du téléphone, ou se force dans Famille > Apparence. Ce réglage est propre à chaque téléphone.
+- **Animations discrètes :** l'écran glisse en fondu au changement d'onglet, les fenêtres montent avec un léger rebond, la coche se dessine dans les courses, et les étoiles s'allument. Elles sont coupées si le téléphone demande moins d'animations.
+
 ## Mise en route (environ 20 minutes, une seule fois)
 
 ### 1. Créer le projet Firebase (gratuit)

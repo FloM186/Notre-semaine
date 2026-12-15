@@ -72,10 +72,12 @@ export function Main() {
       </header>
 
       <main className="main">
+        <div className="screen" key={tab}>
         {tab === 'recettes' && <RecipesScreen />}
         {tab === 'semaine' && <WeekScreen onGoRecipes={() => setTab('recettes')} />}
         {tab === 'courses' && <ShoppingScreen />}
         {tab === 'sport' && <SportScreen onGoWeek={() => setTab('semaine')} onOpenFamily={() => setFamilyOpen(true)} />}
+        </div>
       </main>
 
       <nav className="tabbar" aria-label="Sections">

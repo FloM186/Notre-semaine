@@ -1,7 +1,7 @@
 import { parseIngredients } from './ingredients';
 import type { Recipe } from './types';
 
-export const RECIPE_COLORS = ['#FBE3D1', '#E2EFD8', '#FAEBB5', '#DCEAF7', '#E9E1F5', '#F8DCE3'];
+export const RECIPE_COLORS = ['#F3D9C6', '#DCE6D3', '#F1E2B8', '#D8E1E6', '#E9DCEB', '#E7D3CC'];
 // Couleurs des membres, aussi utilisées pour leurs courbes d'étoiles (palette validée daltonisme).
 export const MEMBER_COLORS = ['#3B7FC4', '#C4501A', '#16874A', '#8360C3', '#A8740B', '#C2416B'];
 export const RECIPE_TAGS = ['Rapide', 'Végé', 'Classique', 'Four', 'Enfants', 'Batch cooking', 'Été', 'Hiver'];

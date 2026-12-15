@@ -145,11 +145,11 @@ export const ShareIcon = (p: P) => (
 
 export function StarIcon({ filled, size = 22 }: { filled: boolean; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={filled ? 'star-on' : undefined}>
       <path
         d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"
         fill={filled ? 'var(--star)' : 'none'}
-        stroke={filled ? 'var(--star-line)' : '#a9aeaa'}
+        stroke={filled ? 'var(--star-line)' : 'var(--check-line)'}
         strokeWidth={1.5}
         strokeLinejoin="round"
       />

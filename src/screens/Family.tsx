@@ -9,6 +9,7 @@ import { ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
 import { useInstallPrompt } from '../ui/install';
 import { BackupCard } from './Backup';
+import { applyAppearance, getAppearance, type Appearance } from '../ui/theme';
 
 export function FamilySheet({ onClose }: { onClose: () => void }) {
   const { family, fid, members, me } = useFamily();
@@ -16,6 +17,7 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
   const [familyName, setFamilyName] = useState(family.name);
   const [childName, setChildName] = useState('');
   const install = useInstallPrompt();
+  const [appearance, setAppearance] = useState<Appearance>(getAppearance);
 
   const shareText = `Rejoins « ${family.name} » sur Notre semaine : ${location.origin}${import.meta.env.BASE_URL}?rejoindre=${family.joinCode} (code : ${family.joinCode})`;
 
@@ -82,6 +84,33 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
           Ajouter le profil
         </button>
       </form>
+
+      <div className="card stack">
+        <div style={{ fontWeight: 800 }}>Apparence</div>
+        <div className="chips" role="radiogroup" aria-label="Apparence">
+          {(
+            [
+              ['auto', 'Comme le téléphone'],
+              ['light', 'Clair'],
+              ['dark', 'Sombre'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className="chip"
+              role="radio"
+              aria-checked={appearance === id}
+              onClick={() => {
+                applyAppearance(id);
+                setAppearance(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="hint">Ce réglage ne concerne que ce téléphone.</p>
+      </div>
 
       <BackupCard />
 

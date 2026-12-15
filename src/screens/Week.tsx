@@ -12,7 +12,7 @@ import { activityDef, activityLabel, allActivities, type ActivityDef } from '../
 import type { AgendaItem, MenuEntry, Recipe, Slot } from '../lib/types';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
-import { ConfirmButton, Sheet, useToast } from '../ui/kit';
+import { ConfirmButton, Sheet, tint, useToast } from '../ui/kit';
 import { ActivityTypeForm } from './ActivityTypes';
 import { ComposeSheet, useAddToWeek } from './Recipes';
 
@@ -78,8 +78,8 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
             return (
               <button
                 key={e.id}
-                className={`menu-chip${placed ? '' : ' unplaced'}`}
-                style={{ background: data.recipesById.get(e.recipeId)?.color ?? 'var(--task-soft)' }}
+                className={`menu-chip tint${placed ? '' : ' unplaced'}`}
+                style={tint(data.recipesById.get(e.recipeId)?.color ?? 'var(--task-soft)')}
                 onClick={() => setEntryOpen(e.id)}
                 aria-label={`${e.recipeName}, ${placed ? 'placé' : 'à placer'}`}
               >
@@ -111,7 +111,7 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
                 <button key={s.id} className={`cell${list.length ? '' : ' empty'}`} aria-label={aria} onClick={() => setOpen({ day: d, slot: s.id })}>
                   {list.length === 0 && <PlusIcon size={16} />}
                   {list.slice(0, 2).map((i, k) => (
-                    <span key={i.id} className={`cell-chip${i.done ? ' done' : ''}`} style={{ background: itemColor(i, data) }}>
+                    <span key={i.id} className={`cell-chip tint${i.done ? ' done' : ''}`} style={tint(itemColor(i, data))}>
                       {labels[k]}
                     </span>
                   ))}
@@ -287,8 +287,8 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
       {menu.map((e) => (
         <button
           key={e.id}
-          className="option"
-          style={{ background: data.recipesById.get(e.recipeId)?.color ?? 'var(--task-soft)' }}
+          className="option tint"
+          style={tint(data.recipesById.get(e.recipeId)?.color ?? 'var(--task-soft)')}
           onClick={() => {
             placeMeal(fid, user.uid, week, day.key, slot, e);
             toast(`Au menu ${day.short.toLowerCase()} ${slotLabel(slot).toLowerCase()} : ${e.recipeName}`);
@@ -309,8 +309,8 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
         recipes.map((r) => (
           <button
             key={r.id}
-            className="option"
-            style={{ background: r.color }}
+            className="option tint"
+            style={tint(r.color)}
             onClick={() => {
               if (r.compose?.length) {
                 setComposeFor(r);
@@ -333,10 +333,10 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
           return (
             <button
               key={keyOf(a)}
-              className="chip activity-chip"
               role="radio"
               aria-checked={on}
-              style={{ background: on ? a.strong : a.soft, borderColor: a.strong, color: on ? '#fff' : undefined }}
+              className={`chip activity-chip${on ? '' : ' tint'}`}
+              style={on ? { background: a.strong, borderColor: a.strong, color: '#fff' } : { ...tint(a.soft), borderColor: a.strong }}
               onClick={() => choose(a)}
             >
               {a.label}

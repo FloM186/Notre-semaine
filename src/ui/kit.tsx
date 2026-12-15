@@ -224,6 +224,11 @@ export function useLocalState<T extends string>(key: string, initial: T): [T, (v
   return [value, set];
 }
 
+/** Couleur d'une surface teintée (classe `tint`) : pleine de jour, atténuée en mode nuit. */
+export function tint(color: string): React.CSSProperties {
+  return { '--c': color } as React.CSSProperties;
+}
+
 export function initials(name: string): string {
   return name.trim().charAt(0).toUpperCase() || '?';
 }

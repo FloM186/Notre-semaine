@@ -37,7 +37,7 @@ import { RECIPE_COLORS, RECIPE_TAGS } from '../lib/seed';
 import type { ComposeGroup, Frequency, Ingredient, Recipe } from '../lib/types';
 import { weekNumber } from '../lib/week';
 import { BulbIcon, ChevronRight, CloseIcon, PlusIcon, SearchIcon } from '../ui/Icons';
-import { ConfirmButton, Sheet, Stepper, useToast } from '../ui/kit';
+import { ConfirmButton, Sheet, Stepper, tint, useToast } from '../ui/kit';
 
 function useLatest<T>(value: T) {
   const ref = useRef(value);
@@ -338,8 +338,8 @@ function SortableTile({
     <div
       ref={setNodeRef}
       {...listeners}
-      className={`tile${count ? ' in-week' : ''}${r.photo ? ' has-photo' : ''}${isDragging ? ' dragging' : ''}`}
-      style={{ background: r.color, transform: CSS.Transform.toString(transform), transition }}
+      className={`tile tint${count ? ' in-week' : ''}${r.photo ? ' has-photo' : ''}${isDragging ? ' dragging' : ''}`}
+      style={{ ...tint(r.color), transform: CSS.Transform.toString(transform), transition }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <button className="tile-main" onClick={onAdd} aria-label={`Ajouter ${r.name} au menu`}>
@@ -422,7 +422,7 @@ function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; o
       </div>
 
       {isCompose ? (
-        <div className="ing-list" style={{ background: recipe.color }}>
+        <div className="ing-list tint" style={tint(recipe.color)}>
           <div className="section-title" style={{ margin: 0, color: 'var(--ink-2)' }}>
             À composer
           </div>
@@ -436,7 +436,7 @@ function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; o
           ))}
         </div>
       ) : (
-        <div className="ing-list" style={{ background: recipe.color }}>
+        <div className="ing-list tint" style={tint(recipe.color)}>
           <div className="section-title" style={{ margin: 0, color: 'var(--ink-2)' }}>
             Ingrédients
           </div>

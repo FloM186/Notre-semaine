@@ -19,7 +19,7 @@ const path = require('path');
     const svgSized = svg.replace('rx="112"', `rx="${rx}"`);
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(
-      `<html><body style="margin:0;background:#2E7D5B;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px">` +
+      `<html><body style="margin:0;background:#B5532F;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px">` +
         `<div style="width:${inner}px;height:${inner}px">${svgSized.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></body></html>`,
     );
     await page.screenshot({ path: path.join(dir, name), omitBackground: rx > 0 });

@@ -14,23 +14,23 @@ export interface ActivityDef {
 }
 
 export const ACTIVITIES: ActivityDef[] = [
-  { kind: 'sport', label: 'Sport', soft: '#cfe3f7', strong: '#3b7fc4', needsMember: true },
-  { kind: 'stretch', label: 'Étirements', soft: '#e4daf3', strong: '#8360c3', needsMember: true },
-  { kind: 'date', label: 'Date', soft: '#f8d7e0', strong: '#c2416b', needsMember: false },
-  { kind: 'walk', label: 'Balade', soft: '#d6eddc', strong: '#2e7d5b', needsMember: false },
-  { kind: 'family', label: 'Activité famille', soft: '#fbe3c4', strong: '#b4651a', needsMember: false },
-  { kind: 'batch', label: 'Batch cooking', soft: '#f3e8b8', strong: '#8a6d0b', needsMember: false },
-  { kind: 'task', label: 'Tâche', soft: '#ecebe6', strong: '#6b726e', needsMember: false },
+  { kind: 'sport', label: 'Sport', soft: '#d3e1ee', strong: '#3f6f9e', needsMember: true },
+  { kind: 'stretch', label: 'Étirements', soft: '#e6dcee', strong: '#7a5a9c', needsMember: true },
+  { kind: 'date', label: 'Date', soft: '#f2d3d6', strong: '#a84a5c', needsMember: false },
+  { kind: 'walk', label: 'Balade', soft: '#d7e5d3', strong: '#4f7d4b', needsMember: false },
+  { kind: 'family', label: 'Activité famille', soft: '#f3dcc2', strong: '#a5622c', needsMember: false },
+  { kind: 'batch', label: 'Batch cooking', soft: '#efe2b5', strong: '#86691a', needsMember: false },
+  { kind: 'task', label: 'Tâche', soft: '#ece4da', strong: '#6f635b', needsMember: false },
 ];
 
 /** Couleurs proposées pour les activités créées par la famille. */
 export const CUSTOM_COLORS: Array<{ soft: string; strong: string }> = [
-  { soft: '#d3ecef', strong: '#1d7f8c' },
-  { soft: '#fde0d6', strong: '#c25332' },
-  { soft: '#e8e2f8', strong: '#6a54c4' },
-  { soft: '#e2efcf', strong: '#5a8a1c' },
-  { soft: '#f9dcec', strong: '#b03c7d' },
-  { soft: '#f1e6d6', strong: '#8c6237' },
+  { soft: '#d3e7e6', strong: '#2f7471' },
+  { soft: '#f6d9cb', strong: '#b5532f' },
+  { soft: '#e4dcef', strong: '#6c55a3' },
+  { soft: '#e1e8cc', strong: '#5f7a26' },
+  { soft: '#f3d6e2', strong: '#a3436f' },
+  { soft: '#efe2d0', strong: '#85603a' },
 ];
 
 const BY_KIND = new Map(ACTIVITIES.map((a) => [a.kind, a]));

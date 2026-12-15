@@ -3,7 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#2E7D5B" />
+    <meta name="theme-color" content="#F5EFE6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1D1816" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Apparence choisie (Famille > Apparence), appliquée avant l'affichage pour éviter un flash.
+      try {
+        var a = localStorage.getItem('apparence');
+        if (a === 'light' || a === 'dark') {
+          document.documentElement.dataset.theme = a;
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.content = a === 'dark' ? '#1D1816' : '#F5EFE6';
+          });
+        }
+      } catch (e) {}
+    </script>
     <meta name="description" content="Recettes, menu de la semaine, courses partagées et défis sport en famille." />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

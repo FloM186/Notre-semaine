@@ -140,7 +140,7 @@ export function StarsChart() {
         <svg width={width} height={H} role="img" aria-label={`Courbe des étoiles par semaine sur ${range === 13 ? '3' : '6'} mois. Détail dans le tableau ci-dessous.`}>
           {Array.from({ length: maxY + 1 }, (_, v) => (
             <g key={v}>
-              <line x1={M.left} x2={M.left + iw} y1={y(v)} y2={y(v)} stroke="#e7e5df" strokeWidth={1} />
+              <line x1={M.left} x2={M.left + iw} y1={y(v)} y2={y(v)} style={{ stroke: 'var(--line)' }} strokeWidth={1} />
               <text x={M.left - 8} y={y(v) + 4} textAnchor="end" className="chart-axis">
                 {v}
               </text>
@@ -151,7 +151,7 @@ export function StarsChart() {
               {t.label}
             </text>
           ))}
-          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={M.top + ih} stroke="#9aa09c" strokeWidth={1} />}
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={M.top + ih} style={{ stroke: 'var(--muted)' }} strokeWidth={1} />}
           {series.map((s) => (
             <path
               key={s.id}
@@ -166,7 +166,7 @@ export function StarsChart() {
           ))}
           {series.map((s) => {
             const i = hover ?? last;
-            return <circle key={s.id} cx={x(i)} cy={y(s.values[i])} r={4} fill={s.color} stroke="#fff" strokeWidth={2} />;
+            return <circle key={s.id} cx={x(i)} cy={y(s.values[i])} r={4} fill={s.color} style={{ stroke: 'var(--surface)' }} strokeWidth={2} />;
           })}
           {ends.map(({ s, y: ly }) => (
             <text key={s.id} x={M.left + iw + 10} y={ly + 4} className="chart-label">
