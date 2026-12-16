@@ -174,3 +174,23 @@ export function GoogleIcon() {
     </svg>
   );
 }
+
+const BADGE_PATHS: Record<string, string> = {
+  star: 'M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z',
+  crown: 'M4 17.5h16l1-9.5-5 4-4-7-4 7-5-4z',
+  flame: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .2 2 1.2 3 2 3 .2-3-1-5.5.5-8z',
+  run: 'M3 10v4M6 7.5v9M18 7.5v9M21 10v4M6 12h12',
+  leaf: 'M5 19C5 10 11 5 20 4c0 9-5 15-14 15zM5 19l8-8',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4',
+  family: 'M8 8a2.5 2.5 0 1 0 0-.01M16 8a2.5 2.5 0 1 0 0-.01M3.5 19c0-3 2-5 4.5-5s4.5 2 4.5 5M11.5 19c0-3 2-5 4.5-5s4.5 2 4.5 5',
+};
+
+/** Dessin d'un badge (étoile, couronne, flamme…). */
+export function BadgeIcon({ icon, size = 22 }: { icon: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d={BADGE_PATHS[icon] ?? BADGE_PATHS.star} />
+    </svg>
+  );
+}

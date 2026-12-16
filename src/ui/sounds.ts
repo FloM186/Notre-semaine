@@ -195,6 +195,18 @@ export function playSound(kind: SoundKind) {
   SOUNDS[ambiance][kind](a, a.currentTime + 0.01);
 }
 
+/** Fête (objectifs atteints, nouveau badge) : l'étoile du thème, puis la coche. */
+export function playCelebration() {
+  const { sons, ambiance } = getPrefs();
+  if (!sons || ambiance === 'classique') return;
+  const a = audio();
+  if (!a) return;
+  lastPlayed = performance.now() + 1500;
+  const at = a.currentTime + 0.01;
+  SOUNDS[ambiance].star(a, at);
+  SOUNDS[ambiance].check(a, at + 1.2);
+}
+
 const CLICKABLE = 'button, a[href], [role="button"], [role="radio"], [role="tab"], input[type="checkbox"], select';
 
 /**

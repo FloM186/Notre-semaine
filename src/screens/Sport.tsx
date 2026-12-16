@@ -4,6 +4,7 @@ import { familyProgress, type MemberProgress } from '../lib/stars';
 import { StarIcon } from '../ui/Icons';
 import { initials } from '../ui/kit';
 import { ActivityTypesManager } from './ActivityTypes';
+import { BadgesSection } from './Badges';
 import { StarsChart } from './StarsChart';
 
 function ProgressRow({ label, done, planned, quota, color }: { label: string; done: number; planned: number; quota: number; color: string }) {
@@ -75,6 +76,7 @@ export function SportScreen({ onOpenFamily }: { onOpenFamily: () => void }) {
             <MemberCard key={p.member.id} p={p} />
           ))}
           <StarsChart />
+          <BadgesSection />
         </>
       )}
 

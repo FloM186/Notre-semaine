@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { collection, doc, getDocs, onSnapshot, query, serverTimestamp, setDoc, where, type Timestamp } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 import { db } from '../firebase';
-import { buildBackup, INDEX_FILE, RECIPES_DIR, type BackupFile } from '../lib/markdown';
+import { buildBackup, INDEX_FILE, JSON_FILE, RECIPES_DIR, type BackupFile } from '../lib/markdown';
 import type { AgendaItem, Family, Member, MenuEntry, Recipe } from '../lib/types';
 import { shiftWeek, todayKey, weekIdOf } from '../lib/week';
 import { useToast } from '../ui/kit';
@@ -70,9 +70,13 @@ async function doBackup(who: Who): Promise<BackupResult> {
   const save = () => localStorage.setItem(manifestKey, JSON.stringify(manifest));
 
   const files = await collectBackupFiles(who);
-  // La date de sauvegarde de la note d'accueil ne compte pas comme un changement.
-  const stable = (f: BackupFile) =>
-    f.path === INDEX_FILE && typeof f.content === 'string' ? f.content.replace(/^(sauvegarde: |Sauvegarde du ).*$/gm, '') : f.content;
+  // La date de sauvegarde (note d'accueil, JSON) ne compte pas comme un changement.
+  const stable = (f: BackupFile) => {
+    if (typeof f.content !== 'string') return f.content;
+    if (f.path === INDEX_FILE) return f.content.replace(/^(sauvegarde: |Sauvegarde du ).*$/gm, '');
+    if (f.path === JSON_FILE) return f.content.replace(/^ {2}"(sauvegarde|par)": .*$/gm, '');
+    return f.content;
+  };
   const hashes = await Promise.all(files.map((f) => hash(stable(f))));
   const notes = files.filter((f) => f.path.endsWith('.md')).length;
 

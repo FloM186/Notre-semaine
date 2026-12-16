@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAutoBackup } from '../data/backup';
+import { BadgeProvider } from '../data/badges';
+import { Celebrations } from './Badges';
 import { useFamily } from '../data/store';
 import { familyProgress } from '../lib/stars';
 import { shiftWeek, weekIdOf, weekNumber, weekRangeLabel } from '../lib/week';
@@ -26,6 +28,15 @@ const TITLES: Record<Tab, string> = {
 };
 
 export function Main() {
+  return (
+    <BadgeProvider>
+      <MainScreen />
+      <Celebrations />
+    </BadgeProvider>
+  );
+}
+
+function MainScreen() {
   const { week, setWeek, members, agenda, items } = useFamily();
   const [tab, setTab] = useLocalState<Tab>('onglet', 'recettes');
   const { ambiance } = usePrefs();

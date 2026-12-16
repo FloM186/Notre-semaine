@@ -198,3 +198,24 @@ export async function deleteFile(path: string) {
   // 409 = fichier déjà absent : rien à faire.
   if (!res.ok && res.status !== 409) throw new Error(`Dropbox : suppression de « ${path} » impossible (${res.status}).`);
 }
+
+/** Télécharge un dossier entier en un seul .zip (lecture : permission files.content.read). */
+export async function downloadFolderZip(path: string): Promise<Uint8Array> {
+  const token = await accessToken();
+  const res = await fetch(`${CONTENT_URL}/files/download_zip`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Dropbox-API-Arg': headerSafeJson({ path }) },
+  });
+  if (res.status === 409) throw new Error(`Dossier Dropbox introuvable : ${path}`);
+  if (res.status === 401) {
+    const body = await res.text().catch(() => '');
+    if (body.includes('missing_scope')) {
+      throw new DropboxAuthError(
+        'Lecture Dropbox non autorisée : cochez files.content.read dans l’onglet Permissions de l’appli Dropbox, puis déconnectez et reconnectez Dropbox ici.',
+      );
+    }
+    throw new DropboxAuthError('Accès Dropbox refusé : reconnectez Dropbox dans Famille.');
+  }
+  if (!res.ok) throw new Error(`Dropbox : lecture impossible (${res.status}).`);
+  return new Uint8Array(await res.arrayBuffer());
+}

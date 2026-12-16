@@ -11,11 +11,12 @@ C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android de
 - **Miam composé** : une recette « à composer ». Quand on l'ajoute au menu, on coche ce qu'on veut dans quatre listes (féculents, légumes, protéines, sauces). Seuls les choix cochés partent dans les courses. Les listes se modifient dans la recette, et n'importe quelle recette peut devenir « à composer ».
 - **Semaine** : 7 jours × matin, midi, après-midi, soir, visibles d'un coup sur un téléphone. L'en-tête des créneaux reste affiché au défilement. Le menu de la semaine s'affiche en bandeau, avec les recettes encore à placer en pointillés. Dans chaque créneau, on place un repas ou une activité : sport, étirements, date, balade, activité famille, batch cooking ou tâche. Chaque activité peut avoir un petit commentaire, modifiable ensuite, et concerner une personne ou tout le monde.
 - **Courses** : la liste est partagée en temps réel et rangée par rayon. Par défaut, sans quantités : juste l'article et la ou les recettes qui l'ont ajouté. Le bouton « Quantités » les affiche, additionnées (« Riz · 600 g »), réglage propre à chaque téléphone. Un même produit demandé par plusieurs recettes n'apparaît qu'une fois. Pendant la saisie, l'appli propose des articles, en s'appuyant sur environ 280 produits courants et sur l'historique de la famille, partagé entre les téléphones. Un appui ajoute l'article. Champ vide, elle propose les articles « souvent achetés ». Les articles cochés descendent dans « Dans le panier ». On peut aussi ajouter un article à la main. Retirer une recette du menu retire ses ingrédients pas encore achetés. Tout marche **hors connexion** et se resynchronise au retour du réseau.
-- **Activités** : les objectifs de la semaine de chacun (sport, étirements, date ❤️), avec une étoile par séance faite, et un graphique des étoiles sur 3 ou 6 mois. Un date prévu « pour tout le monde » compte pour chacun. « Gérer les activités » permet de choisir une activité dans une liste déroulante pour la renommer, changer sa couleur ou la supprimer, y compris les activités de base. On peut aussi en créer de nouvelles, ici ou directement depuis un créneau.
+- **Activités** : les objectifs de la semaine de chacun (sport, étirements, date ❤️), avec une étoile par séance faite, et un graphique des étoiles sur 3 ou 6 mois. Des **badges** à gagner (première étoile, semaine parfaite, 3 semaines parfaites d'affilée, 10 séances de sport, 5 dates…, et des badges de famille) : ceux obtenus, puis les deux prochains avec leur progression. Quand quelqu'un atteint tous ses objectifs de la semaine ou gagne un badge, c'est la **fête** sur tous les téléphones : message, confettis et son du thème. Un date prévu « pour tout le monde » compte pour chacun. « Gérer les activités » permet de choisir une activité dans une liste déroulante pour la renommer, changer sa couleur ou la supprimer, y compris les activités de base. On peut aussi en créer de nouvelles, ici ou directement depuis un créneau.
 - **Synchronisation** : sous chaque titre, « À jour · 14:32 », « Envoi… » ou « Hors ligne ». En le touchant, on voit le détail : dernier échange avec le serveur, et qui a modifié la liste de courses en dernier. On y trouve aussi les défis sport : chaque personne a un objectif hebdomadaire, par défaut 2 séances de sport et 1 d'étirements. Une étoile par séance marquée « faite », dans la limite de l'objectif. Un score famille s'affiche dans l'en-tête.
 - **Placard** : sel, poivre, huile, épices… sont « toujours à la maison ». Ils ne partent pas dans les courses quand une recette est ajoutée au menu : un rappel « Placard à vérifier : huile, curry » s'affiche à la place, et la fiche de la recette les marque « placard ». La liste, commune à la famille, se règle dans Famille et réglages. « Huile » couvre aussi « Huile d'olive ». On peut toujours les ajouter à la main.
 - **Famille** : invitation par code à 6 caractères, liste des adresses Google autorisées, profils enfants sans compte, objectifs, couleurs et installation sur le téléphone. On peut retirer de la famille une personne qui a un compte : elle perd l'accès aussitôt.
 - **Sauvegarde Obsidian** : chaque recette et chaque semaine deviennent une note Markdown envoyée dans un dossier Dropbox de votre choix, par exemple dans votre coffre Obsidian. Il y a aussi une note d'accueil qui relie tout et un JSON complet pour une restauration future. La sauvegarde est automatique une fois par jour à l'ouverture de l'appli sur le téléphone connecté, ou manuelle. Seuls les fichiers modifiés sont renvoyés. Une copie .zip est aussi téléchargeable.
+- **Restauration** : « Restaurer depuis Dropbox » ou « Restaurer depuis un fichier » (la copie .zip ou le fichier `sauvegarde.json`) montre d'abord ce que contient la sauvegarde (date, recettes absentes, semaines). Deux choix : ajouter seulement les recettes manquantes, ou tout restaurer (recettes, menus, agenda, profils enfants, activités). Rien n'est supprimé, la liste de courses n'est pas touchée. « Importer des recettes Obsidian (.md) » crée une recette par note, qu'elle vienne de la sauvegarde ou soit écrite à la main (un titre, une section « Ingrédients », une section « Étapes » ou « Préparation »).
 
 ### Look
 
@@ -62,7 +63,7 @@ L'appli est en ligne sur `https://<id-du-projet>.web.app`. Ce domaine est autori
 
 1. Aller sur <https://www.dropbox.com/developers/apps> et cliquer sur **Create app**.
 2. Choisir **Scoped access**, puis **Full Dropbox** pour pouvoir écrire dans votre coffre Obsidian. Donner un nom unique, par exemple `notre-semaine-famille-dupont`.
-3. Onglet **Permissions** : cocher `files.content.write`, puis **Submit**.
+3. Onglet **Permissions** : cocher `files.content.write` et `files.content.read` (lecture, pour « Restaurer depuis Dropbox »), puis **Submit**. Si Dropbox était déjà connecté avant d'ajouter la lecture : « Déconnecter Dropbox » puis « Connecter Dropbox » sur le téléphone.
 4. Onglet **Settings** :
    - dans **OAuth 2 > Redirect URIs**, ajouter l'adresse exacte de l'appli **avec le `/` final**, par exemple `https://votre-pseudo.github.io/notre-semaine/` ou `https://<id-du-projet>.web.app/` ;
    - laisser **Allow public clients (Implicit Grant & PKCE)** sur *Allow* ;
@@ -108,6 +109,7 @@ npm run test:e2e-lot6     # accès sur invitation (liste d'adresses) et changeme
 npm run test:e2e-lot7a    # thèmes Noël et Hiver : palette, guirlande, neige, sons, animations réduites
 npm run test:e2e-lot7b    # thèmes Printemps, Pâques, Été, Halloween : décors, sons par thème, son de bouton
 npm run test:e2e-lot8     # placard, quantités dans les courses, retrait d'un membre, aide « Accès réservé »
+npm run test:e2e-lot9     # fêtes et badges (deux téléphones), restauration (fichier, Dropbox simulé), import de notes Obsidian
 ```
 
 ## Organisation du code
@@ -133,6 +135,7 @@ families/{id}/agenda/{id}            → élément placé dans un créneau (repa
 families/{id}/shopping/{article}     → un document par article : les quantités s'additionnent de façon atomique
 families/{id}/meta/backup            → date, auteur et nombre de notes de la dernière sauvegarde Dropbox
 families/{id}/meta/historique        → articles ajoutés à la main (nombre de fois, dernière fois), pour les suggestions
+families/{id}/meta/badges            → compteurs des semaines terminées (séances, semaines parfaites, séries) et badges obtenus
 config/acces                         → adresses Google autorisées (créé dans la console, puis géré depuis l'appli)
 ```
 

@@ -13,7 +13,7 @@ export interface BackupFile {
 }
 
 export interface BackupInput {
-  family: Pick<Family, 'name' | 'members' | 'activityTypes' | 'activityOverrides'>;
+  family: Pick<Family, 'name' | 'members' | 'activityTypes' | 'activityOverrides' | 'pantry'>;
   recipes: Recipe[];
   menu: MenuEntry[];
   agenda: AgendaItem[];
@@ -299,7 +299,14 @@ export function buildBackup(input: BackupInput): BackupFile[] {
       {
         format: 'notre-semaine',
         version: 1,
-        famille: { nom: input.family.name, membres: members, activites: Object.values(input.family.activityTypes ?? {}) },
+        sauvegarde: input.exportedAt.toISOString(),
+        par: input.exportedBy,
+        famille: {
+          nom: input.family.name,
+          membres: members,
+          activites: Object.values(input.family.activityTypes ?? {}),
+          ...(input.family.pantry ? { placard: input.family.pantry } : {}),
+        },
         recettes: input.recipes.map(recipe),
         menu: input.menu.map(entry),
         agenda: input.agenda.map(item),

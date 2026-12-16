@@ -1,0 +1,156 @@
+import { memberProgress } from './stars';
+import type { AgendaItem, Member } from './types';
+import { shiftWeek } from './week';
+
+/** Compteurs d'une personne sur les semaines terminées. */
+export interface Counters {
+  sport: number;
+  stretch: number;
+  date: number;
+  /** Semaines où tous les objectifs ont été atteints. */
+  perfect: number;
+  /** Semaines parfaites d'affilée en cours, et meilleure série. */
+  streak: number;
+  best: number;
+}
+
+/**
+ * Résumé gardé dans families/{id}/meta/badges : on n'y relit que les semaines
+ * terminées depuis la dernière fois (pas tout l'historique à chaque ouverture).
+ */
+export interface BadgeSummary {
+  /** Dernière semaine terminée prise en compte. */
+  through: string | null;
+  members: Record<string, Counters>;
+  /** Semaines parfaites pour toute la famille. */
+  family: number;
+  /** Badges déjà obtenus : personne → badge → semaine d'obtention. */
+  earned: Record<string, Record<string, string>>;
+}
+
+export const EMPTY_COUNTERS: Counters = { sport: 0, stretch: 0, date: 0, perfect: 0, streak: 0, best: 0 };
+
+export function emptySummary(): BadgeSummary {
+  return { through: null, members: {}, family: 0, earned: {} };
+}
+
+interface WeekResult {
+  sport: number;
+  stretch: number;
+  date: number;
+  /** null : pas d'objectif cette semaine-là. */
+  perfect: boolean | null;
+}
+
+function weekResult(member: Member, items: AgendaItem[]): WeekResult {
+  const p = memberProgress(member, items);
+  return {
+    sport: p.sportDone,
+    stretch: p.stretchDone,
+    date: p.dateDone,
+    perfect: p.maxStars > 0 ? p.stars === p.maxStars : null,
+  };
+}
+
+function addWeek(c: Counters, w: WeekResult): Counters {
+  const next = { ...c, sport: c.sport + w.sport, stretch: c.stretch + w.stretch, date: c.date + w.date };
+  if (w.perfect === true) {
+    next.perfect += 1;
+    next.streak += 1;
+    next.best = Math.max(next.best, next.streak);
+  } else if (w.perfect === false) next.streak = 0;
+  return next;
+}
+
+function familyPerfect(members: Member[], items: AgendaItem[]): boolean {
+  const results = members.map((m) => weekResult(m, items).perfect).filter((x) => x !== null);
+  return results.length > 0 && results.every(Boolean);
+}
+
+/** Semaines de `from` à `to` incluses (identifiants ISO « 2026-W51 »). */
+export function weekRange(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let w = from; w <= to && out.length < 520; w = shiftWeek(w, 1)) out.push(w);
+  return out;
+}
+
+/**
+ * Ajoute au résumé les semaines terminées (jusqu'à `lastClosed` inclus).
+ * `items` : les éléments d'agenda de ces semaines. Sans historique, on part de la plus ancienne semaine trouvée.
+ */
+export function foldWeeks(summary: BadgeSummary, members: Member[], items: AgendaItem[], lastClosed: string): BadgeSummary {
+  const start = summary.through ? shiftWeek(summary.through, 1) : items.reduce<string | null>((min, i) => (!min || i.week < min ? i.week : min), null);
+  if (!start || start > lastClosed) return { ...summary, through: summary.through ?? lastClosed };
+  const byWeek = new Map<string, AgendaItem[]>();
+  items.forEach((i) => byWeek.set(i.week, [...(byWeek.get(i.week) ?? []), i]));
+  const next: BadgeSummary = { ...summary, members: { ...summary.members }, through: lastClosed };
+  for (const w of weekRange(start, lastClosed)) {
+    const list = byWeek.get(w) ?? [];
+    for (const m of members) next.members[m.id] = addWeek(next.members[m.id] ?? EMPTY_COUNTERS, weekResult(m, list));
+    if (familyPerfect(members, list)) next.family += 1;
+  }
+  return next;
+}
+
+/** Compteurs à jour, semaine en cours comprise (elle compte dès qu'une séance est faite). */
+export function liveCounters(summary: BadgeSummary, member: Member, current: AgendaItem[]): Counters {
+  return addWeek(summary.members[member.id] ?? EMPTY_COUNTERS, weekResult(member, current));
+}
+
+export function liveFamily(summary: BadgeSummary, members: Member[], current: AgendaItem[]): number {
+  return summary.family + (familyPerfect(members, current) ? 1 : 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalogue des badges                                                */
+/* ------------------------------------------------------------------ */
+
+export interface BadgeDef {
+  id: string;
+  label: string;
+  /** Petit dessin du badge. */
+  icon: 'star' | 'crown' | 'flame' | 'run' | 'leaf' | 'heart' | 'trophy';
+  goal: number;
+  value: (c: Counters) => number;
+  /** Ne concerne que les personnes qui ont cet objectif (ou l'ont déjà pratiqué). */
+  kind?: 'sport' | 'stretch' | 'date';
+}
+
+export const BADGES: BadgeDef[] = [
+  { id: 'etoile-1', label: 'Première étoile', icon: 'star', goal: 1, value: (c) => c.sport + c.stretch + c.date },
+  { id: 'parfaite-1', label: 'Semaine parfaite', icon: 'crown', goal: 1, value: (c) => c.perfect },
+  { id: 'serie-3', label: '3 semaines parfaites d’affilée', icon: 'flame', goal: 3, value: (c) => c.best },
+  { id: 'sport-10', label: '10 séances de sport', icon: 'run', goal: 10, value: (c) => c.sport, kind: 'sport' },
+  { id: 'etirements-10', label: '10 séances d’étirements', icon: 'leaf', goal: 10, value: (c) => c.stretch, kind: 'stretch' },
+  { id: 'date-5', label: '5 dates', icon: 'heart', goal: 5, value: (c) => c.date, kind: 'date' },
+  { id: 'parfaite-10', label: '10 semaines parfaites', icon: 'trophy', goal: 10, value: (c) => c.perfect },
+  { id: 'sport-50', label: '50 séances de sport', icon: 'run', goal: 50, value: (c) => c.sport, kind: 'sport' },
+  { id: 'serie-8', label: '2 mois parfaits d’affilée', icon: 'flame', goal: 8, value: (c) => c.best },
+];
+
+export const FAMILY_BADGES = [
+  { id: 'famille-1', label: 'Semaine parfaite en famille', goal: 1 },
+  { id: 'famille-5', label: '5 semaines parfaites en famille', goal: 5 },
+];
+
+export interface BadgeState {
+  def: BadgeDef;
+  value: number;
+  earned: boolean;
+}
+
+/** Badges qui concernent une personne, obtenus ou en cours. */
+export function badgesOf(member: Member, c: Counters, stored: Record<string, string> = {}): BadgeState[] {
+  const q = member.quotas ?? { sport: 0, stretch: 0 };
+  const quota = { sport: q.sport ?? 0, stretch: q.stretch ?? 0, date: q.date ?? (member.uid ? 1 : 0) };
+  const anyQuota = quota.sport + quota.stretch + quota.date > 0;
+  return BADGES.filter((b) => (b.kind ? quota[b.kind] > 0 || c[b.kind] > 0 : anyQuota || b.value(c) > 0)).map((def) => {
+    const value = def.value(c);
+    return { def, value: Math.min(value, def.goal), earned: Boolean(stored[def.id]) || value >= def.goal };
+  });
+}
+
+/** Badges atteints mais pas encore enregistrés : à fêter. */
+export function newBadges(states: BadgeState[], stored: Record<string, string> = {}): BadgeDef[] {
+  return states.filter((s) => s.earned && !stored[s.def.id]).map((s) => s.def);
+}
