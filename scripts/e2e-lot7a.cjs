@@ -97,11 +97,12 @@ const stubAudio = () => {
   await p.getByRole('button', { name: /^Oignon/ }).click();
   await p.waitForTimeout(200);
   const n1 = await notes();
-  expect(n1 - n0 === 10, `clochettes à la coche, sans son de bouton en plus (${n1 - n0} notes)`);
+  // 2 coups de bâton × 7 grelots × 3 partiels
+  expect(n1 - n0 === 42, `grelots « cling cling » à la coche, sans son de bouton en plus (${n1 - n0} notes)`);
   await p.getByRole('button', { name: /^Oignon/ }).click();
   await p.waitForTimeout(200);
-  expect((await notes()) - n1 === 5, 'décocher : seulement le petit son de bouton');
-  log('Courses : clochettes à la coche, petit son de bouton au décochage, jamais les deux');
+  expect((await notes()) - n1 === 15, 'décocher : seulement le petit coup de grelots (5 × 3)');
+  log('Courses : grelots « cling cling » à la coche, petit coup de grelots au décochage, jamais les deux');
 
   // 6. Mémorisé après rechargement, sans flash (attribut posé avant React)
   await p.reload();

@@ -91,21 +91,68 @@ const jitter = (n: number) => n * (0.97 + Math.random() * 0.06);
 
 const C6 = 1046.5;
 const E6 = 1318.5;
-const G6 = 1568;
 
 const handbell = (a: AudioContext, f: number, at: number, len: number, vol: number) => tone(a, { f, at, len, vol, partials: HANDBELL });
+
+// Grelot de traîneau : petite sphère de métal, partiels inharmoniques très aigus.
+const SLEIGH: Array<[number, number]> = [
+  [1, 1],
+  [1.48, 0.55],
+  [2.27, 0.3],
+];
+
+let noise: AudioBuffer | null = null;
+
+/** Frottement métallique des billes dans les grelots : un souffle aigu très bref. */
+function rattle(a: AudioContext, at: number, len: number, vol: number) {
+  if (!noise || noise.sampleRate !== a.sampleRate) {
+    noise = a.createBuffer(1, Math.round(a.sampleRate * 0.3), a.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = a.createBufferSource();
+  src.buffer = noise;
+  const band = a.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 7500;
+  band.Q.value = 0.9;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  src.connect(band).connect(g).connect(a.destination);
+  src.start(at);
+  src.stop(at + len + 0.02);
+}
+
+/**
+ * Un coup de bâton à grelots (« jingle bells ») : plusieurs grelots touchés à quelques
+ * millisecondes d'écart, chacun à sa hauteur, plus le frottement des billes.
+ */
+function jingle(a: AudioContext, at: number, bells: number, vol: number, spread = 0.045) {
+  for (let i = 0; i < bells; i++) {
+    const t = at + Math.random() * spread;
+    tone(a, { f: 2700 + Math.random() * 2300, at: t, len: 0.16 + Math.random() * 0.16, vol, partials: SLEIGH });
+  }
+  rattle(a, at, 0.09 + spread, vol * 2.2);
+}
 
 /** Pour chaque thème : coche (article, tâche), étoile gagnée (séance), appui sur un bouton. */
 const SOUNDS: Record<Exclude<Ambiance, 'classique'>, Record<SoundKind, (a: AudioContext, at: number) => void>> = {
   noel: {
-    // Clochettes de Noël : « ding-ding » qui résonne
+    // Grelots de traîneau secoués deux fois : « cling cling »
     check: (a, at) => {
-      handbell(a, G6, at, 1.1, 0.07);
-      handbell(a, E6, at + 0.16, 1.3, 0.06);
+      jingle(a, at, 7, 0.022);
+      jingle(a, at + 0.16, 7, 0.018);
     },
-    // Début de « Jingle Bells » (air de 1857, libre de droits) : mi mi mi, mi mi mi.
-    star: (a, at) => [0, 0.17, 0.34, 0.68, 0.85, 1.02].forEach((dt, i) => handbell(a, E6, at + dt, i % 3 === 2 ? 0.9 : 0.5, 0.06)),
-    tap: (a, at) => handbell(a, jitter(G6 * 1.5), at, 0.45, 0.025),
+    // Début de « Jingle Bells » (air de 1857, libre de droits) : mi mi mi, mi mi mi, avec les grelots.
+    star: (a, at) =>
+      [0, 0.17, 0.34, 0.68, 0.85, 1.02].forEach((dt, i) => {
+        handbell(a, E6, at + dt, i % 3 === 2 ? 0.9 : 0.5, 0.05);
+        if (i % 3 === 0) jingle(a, at + dt, 5, 0.014);
+      }),
+    // Petit coup de grelots à chaque bouton
+    tap: (a, at) => jingle(a, at, 5, 0.014, 0.03),
   },
   hiver: {
     // Tintements de cristal
