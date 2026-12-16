@@ -1,3 +1,4 @@
+import grelotsUrl from './grelots.mp3';
 import { getPrefs, type Ambiance } from './theme';
 
 /**
@@ -125,6 +126,42 @@ function rattle(a: AudioContext, at: number, len: number, vol: number) {
   src.stop(at + len + 0.02);
 }
 
+/* Grelots enregistrés (trois petits coups de bâton à grelots, 1,1 s, 18 Ko) pour les boutons du thème Noël. */
+let grelots: AudioBuffer | null = null;
+let grelotsLoading = false;
+
+/** Charge les grelots une fois, dès que le thème Noël a ses sons (décodage sans attendre un appui). */
+function loadGrelots() {
+  if (grelots || grelotsLoading || typeof OfflineAudioContext === 'undefined') return;
+  const { sons, ambiance } = getPrefs();
+  if (!sons || ambiance !== 'noel') return;
+  grelotsLoading = true;
+  fetch(grelotsUrl)
+    .then((r) => r.arrayBuffer())
+    .then((b) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(b))
+    .then((buf) => {
+      grelots = buf;
+    })
+    .catch(() => {
+      grelotsLoading = false;
+    });
+}
+
+/** Joue les grelots enregistrés ; sinon (pas encore chargés, hors ligne), leur imitation synthétisée. */
+function playGrelots(a: AudioContext, at: number, vol: number, fallback: () => void) {
+  if (!grelots) {
+    loadGrelots();
+    fallback();
+    return;
+  }
+  const src = a.createBufferSource();
+  src.buffer = grelots;
+  const g = a.createGain();
+  g.gain.value = vol;
+  src.connect(g).connect(a.destination);
+  src.start(at);
+}
+
 /**
  * Un coup de bâton à grelots (« jingle bells ») : plusieurs grelots touchés à quelques
  * millisecondes d'écart, chacun à sa hauteur, plus le frottement des billes.
@@ -140,19 +177,20 @@ function jingle(a: AudioContext, at: number, bells: number, vol: number, spread 
 /** Pour chaque thème : coche (article, tâche), étoile gagnée (séance), appui sur un bouton. */
 const SOUNDS: Record<Exclude<Ambiance, 'classique'>, Record<SoundKind, (a: AudioContext, at: number) => void>> = {
   noel: {
-    // Grelots de traîneau secoués deux fois : « cling cling »
-    check: (a, at) => {
-      jingle(a, at, 7, 0.022);
-      jingle(a, at + 0.16, 7, 0.018);
-    },
+    // Grelots de traîneau enregistrés : « cling cling cling »
+    check: (a, at) =>
+      playGrelots(a, at, 0.3, () => {
+        jingle(a, at, 7, 0.022);
+        jingle(a, at + 0.16, 7, 0.018);
+      }),
     // Début de « Jingle Bells » (air de 1857, libre de droits) : mi mi mi, mi mi mi, avec les grelots.
     star: (a, at) =>
       [0, 0.17, 0.34, 0.68, 0.85, 1.02].forEach((dt, i) => {
         handbell(a, E6, at + dt, i % 3 === 2 ? 0.9 : 0.5, 0.05);
         if (i % 3 === 0) jingle(a, at + dt, 5, 0.014);
       }),
-    // Petit coup de grelots à chaque bouton
-    tap: (a, at) => jingle(a, at, 5, 0.014, 0.03),
+    // Les mêmes grelots à chaque bouton, un peu moins fort
+    tap: (a, at) => playGrelots(a, at, 0.22, () => jingle(a, at, 5, 0.014, 0.03)),
   },
   hiver: {
     // Tintements de cristal
@@ -187,6 +225,7 @@ const SOUNDS: Record<Exclude<Ambiance, 'classique'>, Record<SoundKind, (a: Audio
 };
 
 export function playSound(kind: SoundKind) {
+  loadGrelots();
   const { sons, taps, ambiance } = getPrefs();
   if (!sons || ambiance === 'classique' || (kind === 'tap' && !taps)) return;
   const a = audio();
@@ -214,6 +253,7 @@ const CLICKABLE = 'button, a[href], [role="button"], [role="radio"], [role="tab"
  * joué son propre son (coche, étoile), on ne double pas.
  */
 export function installTapSounds(): () => void {
+  loadGrelots();
   const onClick = (e: MouseEvent) => {
     const el = e.target instanceof Element ? e.target.closest(CLICKABLE) : null;
     if (!el || (el as HTMLButtonElement).disabled) return;

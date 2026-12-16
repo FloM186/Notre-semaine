@@ -16,8 +16,19 @@ const phone = { viewport: { width: 360, height: 720 }, deviceScaleFactor: 2, isM
 // Compte les notes jouées sans sortie audio réelle.
 const stubAudio = () => {
   window.__notes = 0;
+  window.__samples = 0;
   const Real = window.AudioContext;
   window.AudioContext = class extends Real {
+    // Sons enregistrés (grelots de Noël) : comptés à part.
+    createBufferSource() {
+      const src = super.createBufferSource();
+      const start = src.start.bind(src);
+      src.start = (...args) => {
+        if (src.buffer && src.buffer.duration > 0.5) window.__samples++;
+        return start(...args);
+      };
+      return src;
+    }
     createOscillator() {
       const o = super.createOscillator();
       const start = o.start.bind(o);
@@ -93,16 +104,20 @@ const stubAudio = () => {
   await p.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
   await tab('Courses').click();
   await p.getByRole('button', { name: /^Oignon/ }).waitFor();
+  // Les grelots enregistrés sont chargés dès que les sons de Noël sont actifs.
+  await p.waitForFunction(() => performance.getEntriesByType('resource').some((e) => e.name.includes('grelots')));
+  await p.waitForTimeout(400);
+  const samples = () => p.evaluate(() => window.__samples);
   n0 = await notes();
+  let s0 = await samples();
   await p.getByRole('button', { name: /^Oignon/ }).click();
   await p.waitForTimeout(200);
-  const n1 = await notes();
-  // 2 coups de bâton × 7 grelots × 3 partiels
-  expect(n1 - n0 === 42, `grelots « cling cling » à la coche, sans son de bouton en plus (${n1 - n0} notes)`);
+  expect((await samples()) - s0 === 1 && (await notes()) === n0, `grelots enregistrés à la coche, rien d’autre (${(await samples()) - s0} grelots, ${(await notes()) - n0} notes)`);
+  s0 = await samples();
   await p.getByRole('button', { name: /^Oignon/ }).click();
   await p.waitForTimeout(200);
-  expect((await notes()) - n1 === 15, 'décocher : seulement le petit coup de grelots (5 × 3)');
-  log('Courses : grelots « cling cling » à la coche, petit coup de grelots au décochage, jamais les deux');
+  expect((await samples()) - s0 === 1 && (await notes()) === n0, 'décocher : les grelots une seule fois');
+  log('Courses : grelots enregistrés (« cling cling cling ») à la coche et au décochage, une seule fois');
 
   // 6. Mémorisé après rechargement, sans flash (attribut posé avant React)
   await p.reload();

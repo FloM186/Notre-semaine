@@ -29,7 +29,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallbackDenylist: [/^\/__/],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3}'],
         // Polices cyrilliques et vietnamiennes inutiles hors ligne.
         globIgnores: ['**/*cyrillic*', '**/*vietnamese*'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
