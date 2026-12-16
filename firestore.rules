@@ -1,7 +1,10 @@
 rules_version = '2';
 
-// Règles de sécurité : seules les personnes membres d'une famille
-// peuvent lire et modifier ses données.
+// Règles de sécurité :
+// 1. Seules les adresses Google inscrites dans config/acces peuvent utiliser l'appli.
+//    Ce document est créé une fois dans la console Firebase (voir README), puis géré
+//    depuis l'appli (Réglages > Accès). Il reste privé : il n'est pas dans le dépôt GitHub.
+// 2. Seules les personnes membres d'une famille peuvent lire et modifier ses données.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -9,32 +12,56 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isMember(familyId) {
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Adresse vérifiée (comptes Google) et présente dans la liste d'accès.
+    // Sans document config/acces, personne n'entre : la base reste fermée.
+    function allowed() {
       return signedIn()
+        && request.auth.token.email_verified == true
+        && myEmail() in get(/databases/$(database)/documents/config/acces).data.emails;
+    }
+
+    function isMember(familyId) {
+      return allowed()
         && request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberUids;
+    }
+
+    // Liste d'accès : lisible et modifiable par les personnes autorisées.
+    // On ne peut pas s'en retirer soi-même (pour ne jamais fermer la porte à tout le monde).
+    match /config/acces {
+      allow read: if allowed();
+      allow update: if allowed()
+        && request.resource.data.keys().hasOnly(['emails'])
+        && request.resource.data.emails is list
+        && request.resource.data.emails.size() <= 50
+        && myEmail() in request.resource.data.emails;
+      allow create, delete: if false;
     }
 
     // Profil de connexion : retient la famille de l'utilisateur.
     match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, write: if allowed() && request.auth.uid == uid;
     }
 
-    // Code d'invitation -> famille. Lisible un par un (pas de liste) par toute personne connectée.
+    // Code d'invitation -> famille. Lisible un par un (pas de liste) par une personne autorisée.
     match /invites/{code} {
-      allow get: if signedIn();
+      allow get: if allowed();
       allow create: if isMember(request.resource.data.familyId);
       allow delete: if isMember(resource.data.familyId);
     }
 
     match /families/{familyId} {
-      allow create: if signedIn()
+      allow create: if allowed()
         && request.resource.data.memberUids == [request.auth.uid];
 
-      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow read: if allowed() && request.auth.uid in resource.data.memberUids;
 
-      // Un membre peut tout modifier. Une personne extérieure peut seulement
-      // s'ajouter elle-même, et seulement si elle connaît le code d'invitation.
-      allow update: if signedIn() && (
+      // Un membre peut tout modifier. Une personne autorisée mais extérieure peut seulement
+      // s'ajouter elle-même, et seulement si elle connaît le code d'invitation en cours.
+      allow update: if allowed() && (
         request.auth.uid in resource.data.memberUids
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members', 'joinWith'])

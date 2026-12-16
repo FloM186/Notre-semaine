@@ -71,6 +71,14 @@ const XYLO: Array<[number, number]> = [
   [1, 1],
   [3.9, 0.25],
 ];
+// Clochette de Noël : un bourdon grave, la note, une tierce et des harmoniques qui résonnent.
+const HANDBELL: Array<[number, number]> = [
+  [0.5, 0.18],
+  [1, 1],
+  [1.19, 0.28],
+  [2, 0.42],
+  [3.01, 0.16],
+];
 const PAN: Array<[number, number]> = [
   [1, 1],
   [2, 0.4],
@@ -82,14 +90,22 @@ const arpeggio = (notes: number[], gap: number, play: (f: number, at: number) =>
 const jitter = (n: number) => n * (0.97 + Math.random() * 0.06);
 
 const C6 = 1046.5;
+const E6 = 1318.5;
+const G6 = 1568;
+
+const handbell = (a: AudioContext, f: number, at: number, len: number, vol: number) => tone(a, { f, at, len, vol, partials: HANDBELL });
 
 /** Pour chaque thème : coche (article, tâche), étoile gagnée (séance), appui sur un bouton. */
 const SOUNDS: Record<Exclude<Ambiance, 'classique'>, Record<SoundKind, (a: AudioContext, at: number) => void>> = {
   noel: {
-    // Grelots de traîneau
-    check: (a, at) => [0, 0.07, 0.13, 0.22].forEach((dt, i) => bell(a, 2600 + (i % 2) * 420 + Math.random() * 120, at + dt, 0.22, 0.05)),
-    star: (a, at) => arpeggio([C6, C6 * 1.26, C6 * 1.5, C6 * 2], 0.09, (f, t) => bell(a, f, t, 0.7, 0.07), at),
-    tap: (a, at) => [0, 0.05].forEach((dt, i) => bell(a, jitter(2900 + i * 380), at + dt, 0.14, 0.025)),
+    // Clochettes de Noël : « ding-ding » qui résonne
+    check: (a, at) => {
+      handbell(a, G6, at, 1.1, 0.07);
+      handbell(a, E6, at + 0.16, 1.3, 0.06);
+    },
+    // Début de « Jingle Bells » (air de 1857, libre de droits) : mi mi mi, mi mi mi.
+    star: (a, at) => [0, 0.17, 0.34, 0.68, 0.85, 1.02].forEach((dt, i) => handbell(a, E6, at + dt, i % 3 === 2 ? 0.9 : 0.5, 0.06)),
+    tap: (a, at) => handbell(a, jitter(G6 * 1.5), at, 0.45, 0.025),
   },
   hiver: {
     // Tintements de cristal

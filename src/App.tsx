@@ -2,7 +2,7 @@ import type { User } from 'firebase/auth';
 import { FamilyProvider, useAuthUser, useFamilyId } from './data/store';
 import { isConfigured } from './firebase';
 import { Main } from './screens/Main';
-import { Login, Onboarding, SetupMissing, Splash } from './screens/Welcome';
+import { AccessDenied, Login, Onboarding, SetupMissing, Splash } from './screens/Welcome';
 import { ToastProvider } from './ui/kit';
 
 export default function App() {
@@ -24,6 +24,7 @@ function AuthGate() {
 function FamilyGate({ user }: { user: User }) {
   const fid = useFamilyId(user.uid);
   if (fid === undefined) return <Splash />;
+  if (fid === false) return <AccessDenied user={user} />;
   if (!fid) return <Onboarding user={user} />;
   return (
     <FamilyProvider

@@ -30,8 +30,9 @@ Style « Doux et chaleureux » : fond crème, accent terracotta, tuiles pastel, 
 1. Aller sur <https://console.firebase.google.com>, puis **Créer un projet**, par exemple `notre-semaine`. Google Analytics n'est pas nécessaire.
 2. **Authentication** : cliquer sur **Commencer**, choisir **Google** comme méthode de connexion, l'activer, renseigner l'e-mail d'assistance, puis **Enregistrer**.
 3. **Firestore Database** : cliquer sur **Créer une base de données**, choisir l'édition Standard et un emplacement européen (par exemple `europe-west9`, Paris), puis le **mode production**.
-4. Dans Firestore, onglet **Règles** : remplacer le contenu par celui du fichier [`firestore.rules`](firestore.rules), puis **Publier**. Sans cette étape, l'appli est refusée partout. C'est normal : la base est fermée par défaut.
-5. Ouvrir **Paramètres du projet** (roue dentée), section **Vos applications**, cliquer sur l'icône **Web `</>`**, donner un nom, puis **Enregistrer l'application**. Garder sous la main les valeurs `apiKey`, `authDomain`, `projectId`, `appId` et `messagingSenderId`. Elles ne sont pas secrètes : ce sont les règles Firestore qui protègent les données.
+4. **Liste d'accès** (seules ces adresses Google pourront utiliser l'appli) : dans Firestore, onglet **Données**, **Commencer une collection**. ID de collection : `config`, puis **Suivant**. ID du document : `acces`. Ajouter un champ nommé `emails`, de type **array**, avec une valeur de type **string** par adresse Google de la famille, en minuscules. **Enregistrer**. Les adresses suivantes s'ajoutent ensuite depuis l'appli (Réglages, carte « Accès à l'appli »). Cette liste reste dans votre base : elle n'apparaît pas sur GitHub.
+5. Dans Firestore, onglet **Règles** : remplacer le contenu par celui du fichier [`firestore.rules`](firestore.rules), puis **Publier**. Sans cette étape, l'appli est refusée partout. C'est normal : la base est fermée par défaut. Sans le document `config/acces` de l'étape 4, personne n'entre non plus.
+6. Ouvrir **Paramètres du projet** (roue dentée), section **Vos applications**, cliquer sur l'icône **Web `</>`**, donner un nom, puis **Enregistrer l'application**. Garder sous la main les valeurs `apiKey`, `authDomain`, `projectId`, `appId` et `messagingSenderId`. Elles ne sont pas secrètes : ce sont les règles Firestore qui protègent les données.
 
 ### 2. Publier l'appli : option A, sans rien installer (GitHub Pages)
 
@@ -102,6 +103,7 @@ npm run test:e2e-v12      # fréquences, glisser-déposer au doigt, photo, activ
 npm run test:e2e-lot1     # courses sans quantités, filtres, activités personnalisées, graphique des étoiles
 npm run test:e2e-lot2     # catalogue d'idées de recettes, Miam composé, courses regroupées
 npm run test:e2e-lot5     # autocomplétion des courses et historique partagé (deux téléphones)
+npm run test:e2e-lot6     # accès sur invitation (liste d'adresses) et changement du code d'invitation
 npm run test:e2e-lot7a    # thèmes Noël et Hiver : palette, guirlande, neige, sons, animations réduites
 npm run test:e2e-lot7b    # thèmes Printemps, Pâques, Été, Halloween : décors, sons par thème, son de bouton
 ```
@@ -114,7 +116,7 @@ src/
   data/         Firebase : écritures (actions.ts), abonnements temps réel (store.tsx) ; Dropbox (dropbox.ts) et sauvegarde (backup.ts)
   screens/      les écrans : Recettes, Semaine, Courses, Sport, Famille, Accueil
   ui/           composants communs : feuilles, messages, icônes, installation, thèmes (theme.ts), décor animé (Ambiance.tsx), dessins (Decor.tsx), sons (sounds.ts)
-firestore.rules règles de sécurité (seuls les membres d'une famille accèdent à ses données)
+firestore.rules règles de sécurité (adresses autorisées seulement ; seuls les membres d'une famille accèdent à ses données)
 ```
 
 Modèle de données Firestore :
@@ -129,6 +131,7 @@ families/{id}/agenda/{id}            → élément placé dans un créneau (repa
 families/{id}/shopping/{article}     → un document par article : les quantités s'additionnent de façon atomique
 families/{id}/meta/backup            → date, auteur et nombre de notes de la dernière sauvegarde Dropbox
 families/{id}/meta/historique        → articles ajoutés à la main (nombre de fois, dernière fois), pour les suggestions
+config/acces                         → adresses Google autorisées (créé dans la console, puis géré depuis l'appli)
 ```
 
 ## Pistes pour la suite

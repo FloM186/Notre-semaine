@@ -1,7 +1,7 @@
 import { signOut } from 'firebase/auth';
 import { useState } from 'react';
-import { addChildProfile, removeProfile, renameFamily, saveMember } from '../data/actions';
-import { useFamily } from '../data/store';
+import { addChildProfile, allowEmail, isEmail, normalizeEmail, removeProfile, renameFamily, renewJoinCode, revokeEmail, saveMember } from '../data/actions';
+import { useAccessList, useFamily } from '../data/store';
 import { auth } from '../firebase';
 import { MEMBER_COLORS } from '../lib/seed';
 import { quotasOf } from '../lib/stars';
@@ -61,7 +61,19 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
             Copier
           </button>
         </div>
+        <ConfirmButton
+          className="btn btn-small"
+          label="Changer le code"
+          confirmLabel="Confirmer : l’ancien code ne marchera plus"
+          onConfirm={() =>
+            renewJoinCode(fid, family.joinCode)
+              .then((code) => toast(`Nouveau code : ${code}`))
+              .catch((e: Error) => toast(e.message))
+          }
+        />
       </div>
+
+      <AccessCard />
 
       <div className="section-title">Membres et objectifs de la semaine</div>
       {members.map((m) => (
@@ -220,6 +232,71 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
       </div>
       {!member.uid && (
         <ConfirmButton label="Supprimer ce profil" confirmLabel="Confirmer la suppression" onConfirm={() => removeProfile(fid, member.id)} />
+      )}
+    </div>
+  );
+}
+
+/** Liste des adresses Google autorisées à utiliser l'appli (config/acces). */
+function AccessCard() {
+  const { user } = useFamily();
+  const list = useAccessList();
+  const toast = useToast();
+  const [email, setEmail] = useState('');
+  const mine = (user.email ?? '').toLowerCase();
+  if (list.state === 'loading') return null;
+  return (
+    <div className="card stack">
+      <div style={{ fontWeight: 800 }}>Accès à l’appli</div>
+      {list.state === 'absente' ? (
+        <p className="hint">
+          Liste d’accès pas encore activée : n’importe quel compte Google peut se connecter, sans jamais voir vos données. Pour la réserver à
+          vos adresses, suivez l’étape « Accès sur invitation » du guide (README).
+        </p>
+      ) : (
+        <>
+          <p className="hint">Seules ces adresses Google peuvent se connecter. La liste reste privée, dans votre base Firebase.</p>
+          <ul className="access-list" aria-label="Adresses autorisées">
+            {[...list.emails].sort().map((e) => (
+              <li key={e}>
+                <span className="access-email">{e}</span>
+                {e === mine ? (
+                  <span className="hint">vous</span>
+                ) : (
+                  <ConfirmButton className="btn btn-small" label="Retirer" ariaLabel={`Retirer ${e}`} confirmLabel={`Confirmer le retrait de ${e}`} onConfirm={() => revokeEmail(e)} />
+                )}
+              </li>
+            ))}
+          </ul>
+          <form
+            className="row"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              if (!isEmail(email)) return;
+              if (list.emails.includes(normalizeEmail(email))) {
+                toast('Cette adresse est déjà autorisée');
+                return;
+              }
+              allowEmail(email);
+              toast(`${normalizeEmail(email)} peut maintenant se connecter`);
+              setEmail('');
+            }}
+          >
+            <input
+              className="input grow"
+              type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              aria-label="Adresse Google à autoriser"
+              placeholder="prenom@gmail.com"
+              value={email}
+              onChange={(ev) => setEmail(ev.target.value)}
+            />
+            <button className="btn" type="submit" disabled={!isEmail(email)}>
+              Autoriser
+            </button>
+          </form>
+        </>
       )}
     </div>
   );

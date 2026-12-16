@@ -33,8 +33,11 @@ export const db = initializeFirestore(app, {
 export const auth = getAuth(app);
 auth.languageCode = 'fr';
 
+export const emulatorHost = env.VITE_EMULATOR_HOST || '127.0.0.1';
+export const projectId = config.projectId;
+
 if (useEmulators) {
-  const host = env.VITE_EMULATOR_HOST || '127.0.0.1';
+  const host = emulatorHost;
   connectFirestoreEmulator(db, host, 8080);
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
 }

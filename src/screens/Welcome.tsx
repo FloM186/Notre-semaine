@@ -1,15 +1,8 @@
 import type { User } from 'firebase/auth';
-import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-} from 'firebase/auth';
+import { GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
 import { useState } from 'react';
 import { createFamily, joinFamily, normalizeCode } from '../data/actions';
-import { auth, useEmulators } from '../firebase';
+import { auth, emulatorHost, projectId, useEmulators } from '../firebase';
 import { GoogleIcon } from '../ui/Icons';
 
 const logo = `${import.meta.env.BASE_URL}icons/favicon.svg`;
@@ -82,30 +75,74 @@ export function Login() {
   );
 }
 
-/** Connexion de test, uniquement avec les émulateurs locaux. */
+/**
+ * Ajoute une adresse à la liste d'accès de l'émulateur, en passant outre les règles
+ * (jeton « owner », reconnu uniquement par l'émulateur local).
+ */
+async function allowOnEmulator(email: string) {
+  const base = `http://${emulatorHost}:8080/v1/projects/${projectId}/databases/(default)/documents`;
+  await fetch(`${base}:commit`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      writes: [
+        {
+          transform: {
+            document: `projects/${projectId}/databases/(default)/documents/config/acces`,
+            fieldTransforms: [{ fieldPath: 'emails', appendMissingElements: { values: [{ stringValue: email.toLowerCase() }] } }],
+          },
+        },
+      ],
+    }),
+  });
+}
+
+/** Connexion de test, uniquement avec les émulateurs locaux : un compte « Google » à l'adresse vérifiée. */
 function EmulatorLogin() {
   const [email, setEmail] = useState('papa@test.fr');
+  const [allow, setAllow] = useState(true);
   return (
     <form
       className="card stack"
       onSubmit={async (e) => {
         e.preventDefault();
-        const password = 'motdepasse';
-        try {
-          await signInWithEmailAndPassword(auth, email, password);
-        } catch {
-          await createUserWithEmailAndPassword(auth, email, password);
-        }
+        if (allow) await allowOnEmulator(email);
+        const token = JSON.stringify({ sub: email.toLowerCase(), email, email_verified: true });
+        await signInWithCredential(auth, GoogleAuthProvider.credential(token));
       }}
     >
       <label className="field">
         Compte de test (émulateur)
         <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
+      <label className="switch-row">
+        <input type="checkbox" checked={allow} onChange={(e) => setAllow(e.target.checked)} />
+        Ajouter à la liste d’accès
+      </label>
       <button className="btn" type="submit">
         Connexion de test
       </button>
     </form>
+  );
+}
+
+/** Le compte connecté n'est pas dans la liste des adresses autorisées. */
+export function AccessDenied({ user }: { user: User }) {
+  return (
+    <main className="welcome">
+      <img className="logo" src={logo} alt="" />
+      <h1>Accès réservé</h1>
+      <p className="lead">
+        Le compte <strong>{user.email}</strong> n’est pas autorisé à utiliser cette appli. Demandez à un membre de la famille de l’ajouter dans
+        Réglages, carte « Accès à l’appli », puis réessayez.
+      </p>
+      <button className="btn btn-primary btn-block" onClick={() => location.reload()}>
+        Réessayer
+      </button>
+      <button className="btn btn-block" onClick={() => signOut(auth)}>
+        Changer de compte
+      </button>
+    </main>
   );
 }
 

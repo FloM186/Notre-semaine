@@ -18,19 +18,42 @@ export function useAuthUser(): User | null | undefined {
   return user;
 }
 
-/** Famille associée au compte. undefined = chargement, null = aucune. */
-export function useFamilyId(uid: string): string | null | undefined {
-  const [fid, setFid] = useState<string | null | undefined>(undefined);
+/**
+ * Famille associée au compte. undefined = chargement, null = aucune,
+ * false = adresse absente de la liste d'accès (le serveur refuse tout).
+ */
+export function useFamilyId(uid: string): string | null | undefined | false {
+  const [fid, setFid] = useState<string | null | undefined | false>(undefined);
   useEffect(
     () =>
       onSnapshot(
         doc(db, 'users', uid),
         (snap) => setFid((snap.data()?.familyId as string | undefined) ?? null),
-        () => setFid(null),
+        (e) => setFid(e.code === 'permission-denied' ? false : null),
       ),
     [uid],
   );
   return fid;
+}
+
+/** Liste des adresses autorisées (config/acces). « absente » : document pas encore créé ou règles anciennes. */
+export type AccessList = { state: 'loading' } | { state: 'absente' } | { state: 'ok'; emails: string[] };
+
+export function useAccessList(): AccessList {
+  const [list, setList] = useState<AccessList>({ state: 'loading' });
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, 'config', 'acces'),
+        (snap) => {
+          const emails = snap.data()?.emails;
+          setList(Array.isArray(emails) ? { state: 'ok', emails: emails as string[] } : { state: 'absente' });
+        },
+        () => setList({ state: 'absente' }),
+      ),
+    [],
+  );
+  return list;
 }
 
 /* ------------------------------------------------------------------ */

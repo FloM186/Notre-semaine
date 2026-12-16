@@ -140,6 +140,47 @@ export async function joinFamily(user: User, rawCode: string, myName: string) {
   return fid;
 }
 
+/** Nouveau code d'invitation : l'ancien cesse aussitôt de fonctionner. */
+export async function renewJoinCode(fid: string, oldCode: string): Promise<string> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const code = makeJoinCode();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'invites', code), { familyId: fid, createdAt: serverTimestamp() });
+    batch.update(familyRef(fid), { joinCode: code });
+    batch.delete(doc(db, 'invites', oldCode));
+    try {
+      await batch.commit();
+      return code;
+    } catch (e) {
+      // Code déjà pris par une autre famille (très rare) : on en tire un autre.
+      if (attempt === 2) throw new Error(`Impossible de changer le code (${describe(e)})`);
+    }
+  }
+  throw new Error('Impossible de changer le code');
+}
+
+/* ------------------------------------------------------------------ */
+/* Liste d'accès (adresses Google autorisées)                          */
+/* ------------------------------------------------------------------ */
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function isEmail(raw: string): boolean {
+  return EMAIL.test(normalizeEmail(raw));
+}
+
+export function allowEmail(email: string) {
+  run(updateDoc(doc(db, 'config', 'acces'), { emails: arrayUnion(normalizeEmail(email)) }));
+}
+
+export function revokeEmail(email: string) {
+  run(updateDoc(doc(db, 'config', 'acces'), { emails: arrayRemove(email) }));
+}
+
 export function renameFamily(fid: string, name: string) {
   run(updateDoc(familyRef(fid), { name }));
 }

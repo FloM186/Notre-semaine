@@ -6,7 +6,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { arrayUnion, doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 let env: RulesTestEnvironment;
 const FID = 'fam1';
@@ -29,10 +29,13 @@ beforeEach(async () => {
     await setDoc(doc(db, 'families', FID), { name: 'F', joinCode: CODE, memberUids: ['papa'], members: { papa: member('papa') } });
     await setDoc(doc(db, 'families', FID, 'recipes', 'r1'), { name: 'Pâtes' });
     await setDoc(doc(db, 'invites', CODE), { familyId: FID });
+    await setDoc(doc(db, 'config', 'acces'), { emails: ['papa@test.fr', 'maman@test.fr', 'intrus@test.fr'] });
   });
 });
 
-const as = (uid: string) => env.authenticatedContext(uid).firestore();
+// Comptes Google : adresse vérifiée, de la forme <uid>@test.fr.
+const as = (uid: string, token: Record<string, unknown> = {}) =>
+  env.authenticatedContext(uid, { email: `${uid}@test.fr`, email_verified: true, ...token }).firestore();
 
 describe('règles Firestore', () => {
   it('un membre lit et écrit les données de sa famille', async () => {
@@ -87,5 +90,56 @@ describe('règles Firestore', () => {
   it('chacun ne lit que son propre profil', async () => {
     await assertSucceeds(setDoc(doc(as('papa'), 'users', 'papa'), { familyId: FID }));
     await assertFails(getDoc(doc(as('maman'), 'users', 'papa')));
+  });
+
+  it('une adresse absente de la liste d’accès n’entre nulle part', async () => {
+    const db = as('inconnu');
+    await assertFails(getDoc(doc(db, 'users', 'inconnu')));
+    await assertFails(setDoc(doc(db, 'users', 'inconnu'), { familyId: FID }));
+    await assertFails(getDoc(doc(db, 'invites', CODE)));
+    await assertFails(setDoc(doc(db, 'families', 'fam9'), { name: 'X', joinCode: 'XXX234', memberUids: ['inconnu'], members: {} }));
+    await assertFails(updateDoc(doc(db, 'families', FID), { memberUids: arrayUnion('inconnu'), 'members.inconnu': member('inconnu'), joinWith: CODE }));
+    await assertFails(getDoc(doc(db, 'config', 'acces')));
+  });
+
+  it('adresse non vérifiée ou retirée de la liste : accès coupé, même pour un membre', async () => {
+    await assertFails(getDoc(doc(as('papa', { email_verified: false }), 'families', FID)));
+    await assertFails(getDoc(doc(as('papa', { email: 'autre@test.fr' }), 'families', FID)));
+    await assertSucceeds(getDoc(doc(as('papa', { email: 'PAPA@test.fr' }), 'families', FID)));
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config', 'acces'), { emails: ['maman@test.fr'] }));
+    await assertFails(getDoc(doc(as('papa'), 'families', FID)));
+    await assertFails(getDocs(collection(as('papa'), 'families', FID, 'recipes')));
+  });
+
+  it('sans liste d’accès, la base reste fermée', async () => {
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'config', 'acces')));
+    await assertFails(getDoc(doc(as('papa'), 'families', FID)));
+  });
+
+  it('la liste d’accès se gère depuis l’appli, sans pouvoir s’en retirer', async () => {
+    const ref = doc(as('papa'), 'config', 'acces');
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(updateDoc(ref, { emails: ['papa@test.fr', 'maman@test.fr', 'intrus@test.fr', 'mamie@test.fr'] }));
+    await assertFails(updateDoc(ref, { emails: ['maman@test.fr'] }));
+    await assertFails(updateDoc(ref, { emails: ['papa@test.fr'], admin: true }));
+    await assertFails(updateDoc(ref, { emails: ['papa@test.fr', ...Array.from({ length: 50 }, (_, i) => `x${i}@test.fr`)] }));
+    await assertFails(deleteDoc(ref));
+    await assertFails(setDoc(doc(as('papa'), 'config', 'autre'), { emails: ['papa@test.fr'] }));
+  });
+
+  it('changer le code d’invitation rend l’ancien inutilisable', async () => {
+    const papa = as('papa');
+    await assertSucceeds(setDoc(doc(papa, 'invites', 'NEW345'), { familyId: FID }));
+    await assertSucceeds(updateDoc(doc(papa, 'families', FID), { joinCode: 'NEW345' }));
+    await assertSucceeds(deleteDoc(doc(papa, 'invites', CODE)));
+    const ref = doc(as('maman'), 'families', FID);
+    const old = await assertSucceeds(getDoc(doc(as('maman'), 'invites', CODE)));
+    expect(old.exists()).toBe(false);
+    await assertFails(updateDoc(ref, { memberUids: arrayUnion('maman'), 'members.maman': member('maman'), joinWith: CODE }));
+    await assertSucceeds(updateDoc(ref, { memberUids: arrayUnion('maman'), 'members.maman': member('maman'), joinWith: 'NEW345' }));
+  });
+
+  it('une personne extérieure ne peut pas supprimer un code', async () => {
+    await assertFails(deleteDoc(doc(as('intrus'), 'invites', CODE)));
   });
 });

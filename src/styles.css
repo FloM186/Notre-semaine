@@ -2708,6 +2708,32 @@ input[type='radio'] {
   font-weight: 700;
 }
 
+.access-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.access-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.access-list li:last-child {
+  border-bottom: none;
+}
+
+.access-email {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .switch-row.sub {
   padding-left: 32px;
 }
