@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { aggregateIngredients, normalizeName, parseIngredient, type AggregatedIngredient } from '../lib/ingredients';
+import { isPantry } from '../lib/pantry';
 import { MEMBER_COLORS, seedRecipes } from '../lib/seed';
 import type {
   ActivityOverride,
@@ -198,6 +199,17 @@ export function removeProfile(fid: string, memberId: string) {
   run(updateDoc(familyRef(fid), new FieldPath('members', memberId), deleteField()));
 }
 
+/** Retire de la famille une personne qui a un compte : elle perd aussitôt l'accès aux données. */
+export function removeMember(fid: string, member: Member) {
+  if (!member.uid) return removeProfile(fid, member.id);
+  run(updateDoc(familyRef(fid), 'memberUids', arrayRemove(member.uid), new FieldPath('members', member.id), deleteField()));
+}
+
+/** Ingrédients toujours à la maison, partagés par la famille. */
+export function savePantry(fid: string, pantry: string[]) {
+  run(updateDoc(familyRef(fid), { pantry }));
+}
+
 /* Types d'activités créés par la famille */
 
 export function saveActivityType(fid: string, type: ActivityType) {
@@ -367,7 +379,10 @@ export function deleteItems(fid: string, ids: string[]) {
 /* Menu de la semaine                                                  */
 /* ------------------------------------------------------------------ */
 
-/** Ajoute une recette au menu de la semaine et ses ingrédients à la liste de courses. */
+/**
+ * Ajoute une recette au menu de la semaine et ses ingrédients à la liste de courses,
+ * sauf ceux du placard (renvoyés dans `pantry` pour un rappel).
+ */
 export function addRecipeToWeek(
   ctx: ShopCtx,
   week: string,
@@ -375,10 +390,13 @@ export function addRecipeToWeek(
   servings: number,
   /** Pour une recette à composer : les ingrédients choisis et leur résumé. */
   composed?: { ingredients: Ingredient[]; detail: string },
-): { entryId: string; count: number } {
+  pantry: string[] = [],
+): { entryId: string; count: number; pantry: string[] } {
   const batch = writeBatch(db);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
-  const aggs = aggregateIngredients(composed?.ingredients ?? recipe.ingredients, composed ? 1 : factor);
+  const all = aggregateIngredients(composed?.ingredients ?? recipe.ingredients, composed ? 1 : factor);
+  const aggs = all.filter((a) => !isPantry(a.name, pantry));
+  const skipped = [...new Set(all.filter((a) => isPantry(a.name, pantry)).map((a) => a.name))];
   const contrib = addToShopping(batch, ctx, aggs, recipe.name);
   const entryRef = doc(sub(ctx.fid, 'menu'));
   batch.set(entryRef, {
@@ -392,7 +410,7 @@ export function addRecipeToWeek(
     createdBy: ctx.uid,
   });
   run(batch.commit());
-  return { entryId: entryRef.id, count: aggs.length };
+  return { entryId: entryRef.id, count: aggs.length, pantry: skipped };
 }
 
 /** Retire une entrée du menu, ses placements dans l'agenda et ses ingrédients non encore achetés. */

@@ -88,6 +88,8 @@ export interface Family {
   aisleMemory?: Record<string, string>;
   activityTypes?: Record<string, ActivityType>;
   activityOverrides?: Record<string, ActivityOverride>;
+  /** Ingrédients toujours à la maison (absent : liste de départ). */
+  pantry?: string[];
 }
 
 export interface ShoppingItem {

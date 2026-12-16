@@ -2749,3 +2749,55 @@ input[type='radio'] {
 .tint {
   background-color: color-mix(in oklch, var(--c) var(--tint), var(--surface));
 }
+
+/* ---------- Lot 8 : placard, quantités, aide à l'accès ---------- */
+
+.access-help {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.access-help summary {
+  cursor: pointer;
+  font-weight: 800;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.access-help ul {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+
+.access-help code {
+  font-size: 14px;
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 1px 5px;
+  word-break: break-all;
+}
+
+.pantry-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--surface);
+  color: var(--ink-2);
+  vertical-align: 1px;
+}
+
+.qty-toggle {
+  min-height: 36px;
+  font-size: 14px;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

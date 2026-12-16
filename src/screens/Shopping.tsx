@@ -6,7 +6,7 @@ import { db } from '../firebase';
 import { frequentItems, suggestItems, type HistoryEntry } from '../lib/suggest';
 import { useLastShoppingChange, when } from './Sync';
 import { playSound } from '../ui/sounds';
-import { AISLES, normalizeName } from '../lib/ingredients';
+import { AISLES, formatShoppingQty, normalizeName } from '../lib/ingredients';
 import type { ShoppingItem } from '../lib/types';
 import { CheckIcon, DotsIcon, PlusIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
@@ -32,6 +32,36 @@ function useShoppingHistory(fid: string): Record<string, HistoryEntry> {
   return history;
 }
 
+const QTY_KEY = 'courses-quantites';
+
+/** Afficher les quantités dans la liste (réglage propre à ce téléphone). */
+function useShowQty(): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(QTY_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const set = (v: boolean) => {
+    setOn(v);
+    try {
+      localStorage.setItem(QTY_KEY, v ? '1' : '0');
+    } catch {
+      /* stockage indisponible : réglage gardé pour la session */
+    }
+  };
+  return [on, set];
+}
+
+/** « 100 g », « 900 g + ×2 » : quantités cumulées d'une ligne, vides si non précisées. */
+export function rowQty(row: { items: Pick<ShoppingItem, 'qty' | 'unit'>[] }): string {
+  return row.items
+    .map((i) => formatShoppingQty(i.qty, i.unit))
+    .filter(Boolean)
+    .join(' + ');
+}
+
 export function ShoppingScreen() {
   const { items, shop, fid, user, family, recipes } = useFamily();
   const toast = useToast();
@@ -39,6 +69,7 @@ export function ShoppingScreen() {
   const [focused, setFocused] = useState(false);
   const history = useShoppingHistory(fid);
   const [editing, setEditing] = useState<Row | null>(null);
+  const [showQty, setShowQty] = useShowQty();
 
   // Sans quantités, un même produit (« Riz » en grammes et « Riz » sans quantité) ne fait qu'une ligne.
   const rows = useMemo(() => groupRows(items), [items]);
@@ -136,9 +167,14 @@ export function ShoppingScreen() {
           Ajoutez un article ci-dessus ou une recette au menu.
         </div>
       ) : (
-        <p className="hint" style={{ fontWeight: 700 }}>
-          {toBuy} article{toBuy > 1 ? 's' : ''} à acheter · {checked.length} coché{checked.length > 1 ? 's' : ''}
-        </p>
+        <div className="list-head">
+          <p className="hint" style={{ fontWeight: 700 }}>
+            {toBuy} article{toBuy > 1 ? 's' : ''} à acheter · {checked.length} coché{checked.length > 1 ? 's' : ''}
+          </p>
+          <button className="chip qty-toggle" aria-pressed={showQty} onClick={() => setShowQty(!showQty)}>
+            Quantités
+          </button>
+        </div>
       )}
 
       {sections.map((s) => (
@@ -148,6 +184,7 @@ export function ShoppingScreen() {
           </h2>
           <div className="list-card">
             {s.items.map((i) => {
+              const qty = showQty ? rowQty(i) : '';
               return (
                 <div key={i.key} className={`item${i.checked ? ' checked' : ''}`}>
                   <button className="item-toggle" aria-pressed={i.checked} onClick={() => {
@@ -158,7 +195,10 @@ export function ShoppingScreen() {
                       {i.checked && <CheckIcon size={16} />}
                     </span>
                     <span className="item-text">
-                      <span className="item-name">{i.name}</span>
+                      <span className="item-name">
+                        {i.name}
+                        {qty && <span className="item-qty"> · {qty}</span>}
+                      </span>
                       {i.sources.length > 0 && <span className="sub">Pour : {i.sources.join(', ')}</span>}
                     </span>
                   </button>

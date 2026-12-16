@@ -142,6 +142,22 @@ export function AccessDenied({ user }: { user: User }) {
       <button className="btn btn-block" onClick={() => signOut(auth)}>
         Changer de compte
       </button>
+      <details className="access-help">
+        <summary>C’est vous qui avez installé l’appli ?</summary>
+        <p>Dans la console Firebase, Firestore, onglet Données, vérifiez :</p>
+        <ul>
+          <li>
+            collection <code>config</code>, document <code>acces</code> (sans accent) ;
+          </li>
+          <li>
+            un champ <code>emails</code> de type <strong>array</strong> (pas string) ;
+          </li>
+          <li>
+            dedans, <code>{(user.email ?? '').toLowerCase()}</code> écrit tout en minuscules, sans espace ni guillemets.
+          </li>
+        </ul>
+        <p>Puis « Réessayer ». Inutile de republier les règles.</p>
+      </details>
     </main>
   );
 }

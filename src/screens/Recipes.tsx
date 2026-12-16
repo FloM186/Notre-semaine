@@ -32,6 +32,7 @@ import {
   parseIngredients,
 } from '../lib/ingredients';
 import { CATALOG_VERSION, DEFAULT_COMPOSE, missingFromCatalog } from '../lib/catalog';
+import { isPantry, pantryOf } from '../lib/pantry';
 import { compressPhoto } from '../lib/photo';
 import { RECIPE_COLORS, RECIPE_TAGS } from '../lib/seed';
 import type { ComposeGroup, Frequency, Ingredient, Recipe } from '../lib/types';
@@ -51,8 +52,9 @@ export function useAddToWeek() {
   const latest = useLatest<FamilyData>(data);
   const toast = useToast();
   return (recipe: Recipe, servings = recipe.servings || 4, composed?: { ingredients: Ingredient[]; detail: string }) => {
-    const { entryId, count } = addRecipeToWeek(data.shop, data.week, recipe, servings, composed);
-    toast(`${recipe.name} au menu · ${count} article${count > 1 ? 's' : ''} en courses`, {
+    const { entryId, count, pantry } = addRecipeToWeek(data.shop, data.week, recipe, servings, composed, pantryOf(data.family));
+    const check = pantry.length ? `. Placard à vérifier : ${pantry.map((n) => n.toLowerCase()).join(', ')}` : '';
+    toast(`${recipe.name} au menu · ${count} article${count > 1 ? 's' : ''} en courses${check}`, {
       label: 'Annuler',
       run: () => {
         const d = latest.current;
@@ -382,8 +384,9 @@ function FrequencyPicker({ value, onChange }: { value: Frequency; onChange: (f: 
 
 function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; onClose: () => void; onEdit: () => void; onCompose: () => void }) {
   const isCompose = Boolean(recipe.compose?.length);
-  const { menu, week, shop, agenda, fid, recipes } = useFamily();
+  const { menu, week, shop, agenda, fid, recipes, family } = useFamily();
   const addToWeek = useAddToWeek();
+  const pantry = pantryOf(family);
   const toast = useToast();
   const base = recipe.servings || 4;
   const [servings, setServings] = useState(base);
@@ -439,7 +442,10 @@ function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; o
           {recipe.ingredients.length === 0 && <span className="sub">Aucun ingrédient.</span>}
           {recipe.ingredients.map((i, k) => (
             <div className="ing-row" key={k}>
-              <span>{i.name}</span>
+              <span>
+                {i.name}
+                {isPantry(i.name, pantry) && <span className="pantry-tag">placard</span>}
+              </span>
               <span>{formatQty(i.qty * factor, i.unit)}</span>
             </div>
           ))}

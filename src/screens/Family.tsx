@@ -1,12 +1,25 @@
 import { signOut } from 'firebase/auth';
 import { useState } from 'react';
-import { addChildProfile, allowEmail, isEmail, normalizeEmail, removeProfile, renameFamily, renewJoinCode, revokeEmail, saveMember } from '../data/actions';
+import {
+  addChildProfile,
+  allowEmail,
+  isEmail,
+  normalizeEmail,
+  removeMember,
+  removeProfile,
+  renameFamily,
+  renewJoinCode,
+  revokeEmail,
+  saveMember,
+  savePantry,
+} from '../data/actions';
 import { useAccessList, useFamily } from '../data/store';
 import { auth } from '../firebase';
+import { DEFAULT_PANTRY, addToPantry, pantryOf } from '../lib/pantry';
 import { MEMBER_COLORS } from '../lib/seed';
 import { quotasOf } from '../lib/stars';
 import type { Member } from '../lib/types';
-import { ShareIcon } from '../ui/Icons';
+import { CloseIcon, ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
 import { useInstallPrompt } from '../ui/install';
 import { BackupCard } from './Backup';
@@ -100,6 +113,8 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
         </button>
       </form>
 
+      <PantryCard />
+
       <div className="card stack">
         <div style={{ fontWeight: 800 }}>Apparence</div>
         <div className="chips wrap" role="radiogroup" aria-label="Apparence">
@@ -185,6 +200,7 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
 
 function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
   const { fid } = useFamily();
+  const toast = useToast();
   const [name, setName] = useState(member.name);
   const save = (patch: Partial<Member>) => saveMember(fid, { ...member, ...patch });
 
@@ -232,6 +248,22 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
       </div>
       {!member.uid && (
         <ConfirmButton label="Supprimer ce profil" confirmLabel="Confirmer la suppression" onConfirm={() => removeProfile(fid, member.id)} />
+      )}
+      {member.uid && !isMe && (
+        <>
+          <ConfirmButton
+            label="Retirer de la famille"
+            ariaLabel={`Retirer ${member.name} de la famille`}
+            confirmLabel={`Confirmer : ${member.name} n’aura plus accès`}
+            onConfirm={() => {
+              removeMember(fid, member);
+              toast(`${member.name} ne fait plus partie de la famille`);
+            }}
+          />
+          <p className="hint">
+            Pour l’empêcher de revenir, changez aussi le code d’invitation, ou retirez son adresse de la liste d’accès.
+          </p>
+        </>
       )}
     </div>
   );
@@ -297,6 +329,70 @@ function AccessCard() {
             </button>
           </form>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Ingrédients toujours à la maison : ils ne partent pas dans les courses avec les recettes. */
+function PantryCard() {
+  const { family, fid } = useFamily();
+  const toast = useToast();
+  const [draft, setDraft] = useState('');
+  const pantry = pantryOf(family);
+  const add = () => {
+    const next = addToPantry(pantry, draft);
+    if (next) savePantry(fid, next);
+    else if (draft.trim()) toast('Déjà dans le placard');
+    setDraft('');
+  };
+  const isDefault = pantry.length === DEFAULT_PANTRY.length && pantry.every((p, k) => p === DEFAULT_PANTRY[k]);
+
+  return (
+    <div className="card stack">
+      <div style={{ fontWeight: 800 }}>Placard</div>
+      <p className="hint">
+        Toujours à la maison : ces ingrédients ne s’ajoutent pas aux courses avec une recette, un rappel s’affiche à la place. « Huile » couvre
+        aussi « Huile d’olive ». Commun à toute la famille.
+      </p>
+      {pantry.length > 0 ? (
+        <ul className="chips wrap" aria-label="Ingrédients du placard" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {pantry.map((p) => (
+            <li key={p} className="tag-pill">
+              {p}
+              <button type="button" className="tag-remove" aria-label={`Retirer ${p} du placard`} onClick={() => savePantry(fid, pantry.filter((x) => x !== p))}>
+                <CloseIcon size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="hint">Placard vide : tous les ingrédients partent dans les courses.</p>
+      )}
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <input
+          className="input grow"
+          aria-label="Ingrédient à ajouter au placard"
+          placeholder="Ex. sauce soja, bouillon"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          enterKeyHint="done"
+          autoComplete="off"
+        />
+        <button className="btn" type="submit" disabled={!draft.trim()}>
+          Ajouter
+        </button>
+      </form>
+      {!isDefault && (
+        <button className="btn btn-small" type="button" onClick={() => savePantry(fid, DEFAULT_PANTRY)}>
+          Revenir à la liste de départ
+        </button>
       )}
     </div>
   );

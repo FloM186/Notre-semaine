@@ -4,7 +4,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { arrayUnion, doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, deleteField, doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -141,5 +141,17 @@ describe('règles Firestore', () => {
 
   it('une personne extérieure ne peut pas supprimer un code', async () => {
     await assertFails(deleteDoc(doc(as('intrus'), 'invites', CODE)));
+  });
+
+  it('un membre retiré de la famille perd aussitôt l’accès', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'families', FID), { memberUids: ['papa', 'maman'], 'members.maman': member('maman') }),
+    );
+    await assertSucceeds(getDoc(doc(as('maman'), 'families', FID)));
+    await assertSucceeds(
+      updateDoc(doc(as('papa'), 'families', FID), { memberUids: arrayRemove('maman'), 'members.maman': deleteField() }),
+    );
+    await assertFails(getDoc(doc(as('maman'), 'families', FID)));
+    await assertFails(getDocs(collection(as('maman'), 'families', FID, 'recipes')));
   });
 });

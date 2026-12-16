@@ -21,7 +21,8 @@
     "test:e2e-lot5": "node scripts/e2e-lot5.cjs",
     "test:e2e-lot6": "node scripts/e2e-lot6.cjs",
     "test:e2e-lot7a": "node scripts/e2e-lot7a.cjs",
-    "test:e2e-lot7b": "node scripts/e2e-lot7b.cjs"
+    "test:e2e-lot7b": "node scripts/e2e-lot7b.cjs",
+    "test:e2e-lot8": "node scripts/e2e-lot8.cjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

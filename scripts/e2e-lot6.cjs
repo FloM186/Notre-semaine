@@ -47,7 +47,7 @@ const mail = (who) => `lot6-${who}-${stamp}@test.fr`;
   const inconnu = await page();
   await login(inconnu, 'inconnu', false);
   await inconnu.getByRole('heading', { name: 'Accès réservé' }).waitFor();
-  expect(await inconnu.getByText(mail('inconnu')).isVisible(), 'l’adresse refusée est affichée');
+  expect(await inconnu.locator('.lead strong', { hasText: mail('inconnu') }).isVisible(), 'l’adresse refusée est affichée');
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     await inconnu.screenshot({ path: `${SHOTS}/60-acces-reserve.png` });
