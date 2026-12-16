@@ -42,8 +42,9 @@ const stubAudio = () => {
     p.evaluate(() => ({
       amb: document.documentElement.dataset.ambiance || 'classique',
       bg: getComputedStyle(document.body).backgroundColor,
-      snow: !!document.querySelector('canvas.snow'),
-      garland: !!document.querySelector('.garland'),
+      snow: !!document.querySelector('canvas.fx'),
+      garland: !!document.querySelector('.garland .bulb'),
+      flakes: !!document.querySelector('.garland.flakes'),
       bar: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join(','),
     }));
   const notes = () => p.evaluate(() => window.__notes);
@@ -96,11 +97,11 @@ const stubAudio = () => {
   await p.getByRole('button', { name: /^Oignon/ }).click();
   await p.waitForTimeout(200);
   const n1 = await notes();
-  expect(n1 > n0, 'grelots à la coche');
+  expect(n1 - n0 === 12, `grelots à la coche, sans son de bouton en plus (${n1 - n0} notes)`);
   await p.getByRole('button', { name: /^Oignon/ }).click();
   await p.waitForTimeout(200);
-  expect((await notes()) === n1, 'pas de son au décochage');
-  log('Courses : son à la coche, silence au décochage');
+  expect((await notes()) - n1 === 6, 'décocher : seulement le petit son de bouton');
+  log('Courses : grelots à la coche, petit son de bouton au décochage, jamais les deux');
 
   // 6. Mémorisé après rechargement, sans flash (attribut posé avant React)
   await p.reload();
@@ -115,13 +116,13 @@ const stubAudio = () => {
   await p.getByRole('button', { name: 'Famille et réglages' }).click();
   await p.getByRole('radio', { name: 'Hiver' }).click();
   s = await state();
-  expect(s.amb === 'hiver' && s.bg === 'rgb(15, 23, 32)' && s.snow && !s.garland, `Hiver sombre ${JSON.stringify(s)}`);
+  expect(s.amb === 'hiver' && s.bg === 'rgb(15, 23, 32)' && s.snow && !s.garland && s.flakes, `Hiver sombre ${JSON.stringify(s)}`);
   await p.getByRole('button', { name: 'Fermer' }).click();
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     await p.screenshot({ path: `${SHOTS}/70-hiver-sombre.png` });
   }
-  log('Hiver sombre : palette, neige, sans guirlande');
+  log('Hiver sombre : palette, neige, flocons suspendus, sans guirlande');
 
   // 8. Retour en Classique : plus de décor ni de son
   await p.getByRole('button', { name: 'Famille et réglages' }).click();
@@ -148,7 +149,7 @@ const stubAudio = () => {
   await q.getByLabel('Votre prénom').fill('Maman');
   await q.getByRole('button', { name: 'Créer la famille' }).click();
   await q.getByRole('heading', { name: 'Recettes', level: 1 }).waitFor();
-  const r = await q.evaluate(() => ({ amb: document.documentElement.dataset.ambiance, snow: !!document.querySelector('canvas.snow'), garland: !!document.querySelector('.garland') }));
+  const r = await q.evaluate(() => ({ amb: document.documentElement.dataset.ambiance, snow: !!document.querySelector('canvas.fx'), garland: !!document.querySelector('.garland .bulb') }));
   expect(r.amb === 'noel' && !r.snow && r.garland, `animations réduites ${JSON.stringify(r)}`);
   log('« Réduire les animations » du téléphone : guirlande fixe, pas de neige');
   await still.close();

@@ -1,12 +1,14 @@
-import { getPrefs } from './theme';
+import { getPrefs, type Ambiance } from './theme';
 
 /**
  * Petits sons des thèmes de saison, fabriqués à la volée (Web Audio) : aucun fichier à télécharger.
  * Ils ne jouent que si l'option « Petits sons » est activée et qu'un thème de saison est choisi.
+ * Le navigateur ne les autorise qu'après un premier appui : c'est toujours le cas ici.
  */
-export type SoundKind = 'check' | 'star';
+export type SoundKind = 'check' | 'star' | 'tap';
 
 let ctx: AudioContext | null = null;
+let lastPlayed = 0;
 
 function audio(): AudioContext | null {
   try {
@@ -18,49 +20,131 @@ function audio(): AudioContext | null {
   }
 }
 
-/** Note de cloche : une fondamentale et deux harmoniques qui s'éteignent vite. */
-function bell(a: AudioContext, freq: number, at: number, length: number, volume: number) {
+interface Tone {
+  f: number;
+  at: number;
+  len: number;
+  vol: number;
+  type?: OscillatorType;
+  /** Fréquence d'arrivée (glissando). */
+  to?: number;
+  /** Harmoniques : [rapport, niveau]. */
+  partials?: Array<[number, number]>;
+  /** Vibrato, en part de la fréquence. */
+  vibrato?: number;
+}
+
+function tone(a: AudioContext, { f, at, len, vol, type = 'sine', to, partials = [[1, 1]], vibrato = 0 }: Tone) {
   const out = a.createGain();
   out.gain.setValueAtTime(0.0001, at);
-  out.gain.exponentialRampToValueAtTime(volume, at + 0.01);
-  out.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  out.gain.exponentialRampToValueAtTime(vol, at + 0.008);
+  out.gain.exponentialRampToValueAtTime(0.0001, at + len);
   out.connect(a.destination);
-  for (const [ratio, level] of [
-    [1, 1],
-    [2.76, 0.35],
-    [5.4, 0.12],
-  ]) {
+  for (const [ratio, level] of partials) {
     const osc = a.createOscillator();
     const g = a.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq * ratio, at);
+    osc.type = type;
+    osc.frequency.setValueAtTime(f * ratio, at);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to * ratio, at + len * 0.6);
+    if (vibrato) {
+      const lfo = a.createOscillator();
+      const depth = a.createGain();
+      lfo.frequency.value = 6;
+      depth.gain.value = f * ratio * vibrato;
+      lfo.connect(depth).connect(osc.frequency);
+      lfo.start(at);
+      lfo.stop(at + len + 0.05);
+    }
     g.gain.value = level;
     osc.connect(g).connect(out);
     osc.start(at);
-    osc.stop(at + length + 0.05);
+    osc.stop(at + len + 0.05);
   }
 }
 
-/** Grelots : de très courts tintements aigus, un peu désordonnés. */
-function sleighBells(a: AudioContext, at: number) {
-  [0, 0.07, 0.13, 0.22].forEach((dt, i) => bell(a, 2600 + (i % 2) * 420 + Math.random() * 120, at + dt, 0.22, 0.05));
-}
+const BELL: Array<[number, number]> = [
+  [1, 1],
+  [2.76, 0.35],
+  [5.4, 0.12],
+];
+const XYLO: Array<[number, number]> = [
+  [1, 1],
+  [3.9, 0.25],
+];
+const PAN: Array<[number, number]> = [
+  [1, 1],
+  [2, 0.4],
+  [3, 0.15],
+];
+
+const bell = (a: AudioContext, f: number, at: number, len: number, vol: number) => tone(a, { f, at, len, vol, partials: BELL });
+const arpeggio = (notes: number[], gap: number, play: (f: number, at: number) => void, at: number) => notes.forEach((f, i) => play(f, at + i * gap));
+const jitter = (n: number) => n * (0.97 + Math.random() * 0.06);
 
 const C6 = 1046.5;
-const NOTES = [C6, C6 * 1.26, C6 * 1.5, C6 * 2]; // do, mi, sol, do
+
+/** Pour chaque thème : coche (article, tâche), étoile gagnée (séance), appui sur un bouton. */
+const SOUNDS: Record<Exclude<Ambiance, 'classique'>, Record<SoundKind, (a: AudioContext, at: number) => void>> = {
+  noel: {
+    // Grelots de traîneau
+    check: (a, at) => [0, 0.07, 0.13, 0.22].forEach((dt, i) => bell(a, 2600 + (i % 2) * 420 + Math.random() * 120, at + dt, 0.22, 0.05)),
+    star: (a, at) => arpeggio([C6, C6 * 1.26, C6 * 1.5, C6 * 2], 0.09, (f, t) => bell(a, f, t, 0.7, 0.07), at),
+    tap: (a, at) => [0, 0.05].forEach((dt, i) => bell(a, jitter(2900 + i * 380), at + dt, 0.14, 0.025)),
+  },
+  hiver: {
+    // Tintements de cristal
+    check: (a, at) => bell(a, 1760, at, 0.35, 0.06),
+    star: (a, at) => arpeggio([1568, 1976, 2349, 3136], 0.12, (f, t) => bell(a, f, t, 0.9, 0.05), at),
+    tap: (a, at) => bell(a, jitter(2637), at, 0.14, 0.022),
+  },
+  printemps: {
+    // Gazouillis et petite flûte
+    check: (a, at) => [0, 0.1].forEach((dt) => tone(a, { f: jitter(2800), to: 4300, at: at + dt, len: 0.08, vol: 0.05 })),
+    star: (a, at) => arpeggio([784, 880, 1046.5, 1318.5], 0.13, (f, t) => tone(a, { f, at: t, len: 0.38, vol: 0.06, vibrato: 0.01, partials: [[1, 1], [2, 0.12]] }), at),
+    tap: (a, at) => tone(a, { f: jitter(3200), to: 4000, at, len: 0.05, vol: 0.022 }),
+  },
+  paques: {
+    // Xylophone de bois
+    check: (a, at) => tone(a, { f: 1568, at, len: 0.2, vol: 0.08, type: 'triangle', partials: XYLO }),
+    star: (a, at) => arpeggio([C6, C6 * 1.26, C6 * 1.5, C6 * 2], 0.1, (f, t) => tone(a, { f, at: t, len: 0.3, vol: 0.07, type: 'triangle', partials: XYLO }), at),
+    tap: (a, at) => tone(a, { f: jitter(1100), at, len: 0.07, vol: 0.04, type: 'triangle', partials: XYLO }),
+  },
+  ete: {
+    // Goutte d'eau et steel drum
+    check: (a, at) => tone(a, { f: 450, to: 1300, at, len: 0.1, vol: 0.08 }),
+    star: (a, at) => arpeggio([784, 987.8, 1174.7, 1568], 0.11, (f, t) => tone(a, { f, at: t, len: 0.5, vol: 0.06, partials: PAN }), at),
+    tap: (a, at) => tone(a, { f: jitter(700), to: 1100, at, len: 0.05, vol: 0.035 }),
+  },
+  halloween: {
+    // « Bouh » rigolo et orgue de château hanté
+    check: (a, at) => tone(a, { f: 620, to: 310, at, len: 0.28, vol: 0.06, type: 'triangle', vibrato: 0.03 }),
+    star: (a, at) => arpeggio([440, 523.3, 659.3, 880], 0.14, (f, t) => tone(a, { f, at: t, len: 0.5, vol: 0.05, type: 'triangle', vibrato: 0.015 }), at),
+    tap: (a, at) => tone(a, { f: jitter(190), at, len: 0.08, vol: 0.08, partials: [[1, 1], [2.1, 0.3]] }),
+  },
+};
 
 export function playSound(kind: SoundKind) {
-  const { sons, ambiance } = getPrefs();
-  if (!sons || ambiance === 'classique') return;
+  const { sons, taps, ambiance } = getPrefs();
+  if (!sons || ambiance === 'classique' || (kind === 'tap' && !taps)) return;
   const a = audio();
   if (!a) return;
-  const now = a.currentTime + 0.01;
-  if (ambiance === 'noel') {
-    if (kind === 'check') sleighBells(a, now);
-    else NOTES.forEach((f, i) => bell(a, f, now + i * 0.09, 0.7, 0.07));
-  } else {
-    // Hiver : tintements cristallins, plus doux.
-    if (kind === 'check') bell(a, 1760, now, 0.35, 0.06);
-    else [1568, 1976, 2349, 3136].forEach((f, i) => bell(a, f, now + i * 0.12, 0.9, 0.05));
-  }
+  lastPlayed = performance.now();
+  SOUNDS[ambiance][kind](a, a.currentTime + 0.01);
+}
+
+const CLICKABLE = 'button, a[href], [role="button"], [role="radio"], [role="tab"], input[type="checkbox"], select';
+
+/**
+ * Son léger à chaque appui sur un bouton. Écoute en fin de propagation : si l'action a déjà
+ * joué son propre son (coche, étoile), on ne double pas.
+ */
+export function installTapSounds(): () => void {
+  const onClick = (e: MouseEvent) => {
+    const el = e.target instanceof Element ? e.target.closest(CLICKABLE) : null;
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    if (performance.now() - lastPlayed < 150) return;
+    playSound('tap');
+  };
+  document.addEventListener('click', onClick);
+  return () => document.removeEventListener('click', onClick);
 }

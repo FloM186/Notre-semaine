@@ -21,7 +21,7 @@ C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android de
 Style « Doux et chaleureux » : fond crème, accent terracotta, tuiles pastel, police ronde (Nunito), grands arrondis et ombres légères.
 - **Mode nuit :** il suit le réglage du téléphone, ou se force dans Famille > Apparence. Ce réglage est propre à chaque téléphone.
 - **Animations discrètes :** l'écran glisse en fondu au changement d'onglet, les fenêtres montent avec un léger rebond, la coche se dessine dans les courses, et les étoiles s'allument. Elles sont coupées si le téléphone demande moins d'animations.
-- **Thèmes de saison :** Réglages > Apparence > Thème. Noël (rouge et sapin, guirlande lumineuse, neige) ou Hiver (bleu glacier, neige, congère sur la barre d'onglets), en clair comme en sombre. Deux options : « Décor animé » (la neige) et « Petits sons » (grelots ou cristal à la coche d'un article, petit carillon quand une étoile est gagnée). Les sons sont fabriqués par le téléphone : aucun fichier à télécharger. Choix propre à chaque téléphone, sans bascule automatique selon la date.
+- **Thèmes de saison :** Famille > Apparence > Thème, choix manuel propre à chaque téléphone, en clair comme en sombre. Hiver (flocons suspendus, congère, sapins enneigés, bonhomme de neige), Printemps (guirlande de fleurs, herbe, cerisier, tulipes, pétales), Pâques (fanions, œufs dans l'herbe, lapin, poussin, confettis), Été (vagues, palmier, parasol, reflets de soleil et lucioles la nuit), Halloween (lampions citrouilles, arbre nu, chauve-souris, feuilles), Noël (guirlande et branches de sapin, figurines de bois rouges, sapins, neige). Options : « Décor animé », « Petits sons » (coche, étoile gagnée, propres à chaque thème) et « Aussi un son léger à chaque bouton ». Tout est dessiné et synthétisé par le téléphone : aucun fichier à télécharger.
 
 ## Mise en route (environ 20 minutes, une seule fois)
 
@@ -103,6 +103,7 @@ npm run test:e2e-lot1     # courses sans quantités, filtres, activités personn
 npm run test:e2e-lot2     # catalogue d'idées de recettes, Miam composé, courses regroupées
 npm run test:e2e-lot5     # autocomplétion des courses et historique partagé (deux téléphones)
 npm run test:e2e-lot7a    # thèmes Noël et Hiver : palette, guirlande, neige, sons, animations réduites
+npm run test:e2e-lot7b    # thèmes Printemps, Pâques, Été, Halloween : décors, sons par thème, son de bouton
 ```
 
 ## Organisation du code
@@ -112,7 +113,7 @@ src/
   lib/          logique pure et testée : ingrédients (lecture, unités, rayons), semaines ISO, étoiles, notes Markdown, recettes d'exemple
   data/         Firebase : écritures (actions.ts), abonnements temps réel (store.tsx) ; Dropbox (dropbox.ts) et sauvegarde (backup.ts)
   screens/      les écrans : Recettes, Semaine, Courses, Sport, Famille, Accueil
-  ui/           composants communs : feuilles, messages, icônes, installation, thèmes (theme.ts), décor (Ambiance.tsx), sons (sounds.ts)
+  ui/           composants communs : feuilles, messages, icônes, installation, thèmes (theme.ts), décor animé (Ambiance.tsx), dessins (Decor.tsx), sons (sounds.ts)
 firestore.rules règles de sécurité (seuls les membres d'une famille accèdent à ses données)
 ```
 

@@ -9,7 +9,7 @@
       // Apparence choisie (Famille > Apparence), appliquée avant l'affichage pour éviter un flash.
       try {
         var amb = localStorage.getItem('ambiance');
-        if (amb === 'noel' || amb === 'hiver') document.documentElement.dataset.ambiance = amb;
+        if (/^(hiver|printemps|paques|ete|halloween|noel)$/.test(amb)) document.documentElement.dataset.ambiance = amb;
         var a = localStorage.getItem('apparence');
         if (a === 'light' || a === 'dark') {
           document.documentElement.dataset.theme = a;

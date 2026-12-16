@@ -10,7 +10,7 @@ import { ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
 import { useInstallPrompt } from '../ui/install';
 import { BackupCard } from './Backup';
-import { AMBIANCES, applyAmbiance, applyAppearance, getAppearance, setDecor, setSons, usePrefs, type Appearance } from '../ui/theme';
+import { AMBIANCES, applyAmbiance, applyAppearance, getAppearance, setDecor, setSons, setTaps, usePrefs, type Appearance } from '../ui/theme';
 import { playSound } from '../ui/sounds';
 
 export function FamilySheet({ onClose }: { onClose: () => void }) {
@@ -125,7 +125,7 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
           <>
             <label className="switch-row">
               <input type="checkbox" checked={prefs.decor} onChange={(e) => setDecor(e.target.checked)} />
-              Décor animé (neige)
+              Décor animé ({AMBIANCES.find((a) => a.id === prefs.ambiance)?.fx})
             </label>
             <label className="switch-row">
               <input
@@ -138,6 +138,12 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
               />
               Petits sons (coche, étoile gagnée)
             </label>
+            {prefs.sons && (
+              <label className="switch-row sub">
+                <input type="checkbox" checked={prefs.taps} onChange={(e) => setTaps(e.target.checked)} />
+                Aussi un son léger à chaque bouton
+              </label>
+            )}
           </>
         )}
         <p className="hint">Ces réglages ne concernent que ce téléphone.</p>

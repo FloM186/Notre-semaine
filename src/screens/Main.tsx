@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAutoBackup } from '../data/backup';
 import { useFamily } from '../data/store';
 import { familyProgress } from '../lib/stars';
@@ -11,6 +11,9 @@ import { ShoppingScreen, groupRows } from './Shopping';
 import { SportScreen } from './Sport';
 import { SyncBadge } from './Sync';
 import { Ambiance } from '../ui/Ambiance';
+import { TabbarDecor } from '../ui/Decor';
+import { installTapSounds } from '../ui/sounds';
+import { usePrefs } from '../ui/theme';
 import { WeekScreen } from './Week';
 
 type Tab = 'recettes' | 'semaine' | 'courses' | 'sport';
@@ -25,6 +28,8 @@ const TITLES: Record<Tab, string> = {
 export function Main() {
   const { week, setWeek, members, agenda, items } = useFamily();
   const [tab, setTab] = useLocalState<Tab>('onglet', 'recettes');
+  const { ambiance } = usePrefs();
+  useEffect(installTapSounds, []);
   const [familyOpen, setFamilyOpen] = useState(false);
   const { stars, max } = familyProgress(members, agenda);
   const toBuy = groupRows(items).filter((r) => !r.checked).length;
@@ -87,6 +92,7 @@ export function Main() {
       </main>
 
       <nav className="tabbar" aria-label="Sections">
+        <TabbarDecor ambiance={ambiance} />
         {tabs.map((t) => (
           <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
             {t.icon}

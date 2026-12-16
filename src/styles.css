@@ -40,6 +40,8 @@
   --snow: #c9d4de;
   --snowbank: #ffffff;
   --garland-wire: #5a4a3f;
+  --fir: #2f6b45;
+  --flake: #8fb0cc;
   color-scheme: light;
   --radius: 22px;
   --radius-sm: 14px;
@@ -1748,6 +1750,7 @@ input[type='radio'] {
   --toast-ink: #fffcf7;
   --snow: #c3d1de;
   --garland-wire: #3a5a47;
+  --fir: #2f6b45;
 }
 
 @media (prefers-color-scheme: light) {
@@ -1773,6 +1776,7 @@ input[type='radio'] {
     --toast-ink: #fffcf7;
     --snow: #c3d1de;
     --garland-wire: #3a5a47;
+    --fir: #2f6b45;
   }
 }
 
@@ -1800,6 +1804,7 @@ input[type='radio'] {
   --task-soft: #2a3a31;
   --snow: #ffffff;
   --garland-wire: #8aa898;
+  --fir: #4a9466;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1827,6 +1832,7 @@ input[type='radio'] {
     --task-soft: #2a3a31;
     --snow: #ffffff;
     --garland-wire: #8aa898;
+    --fir: #4a9466;
   }
 }
 
@@ -1862,6 +1868,8 @@ input[type='radio'] {
   --shadow-lg: 0 12px 30px rgba(30, 50, 80, 0.2);
   --snow: #b4c6d8;
   --snowbank: #ffffff;
+  --fir: #3d6b66;
+  --flake: #7fa3c4;
 }
 
 @media (prefers-color-scheme: light) {
@@ -1896,6 +1904,8 @@ input[type='radio'] {
     --shadow-lg: 0 12px 30px rgba(30, 50, 80, 0.2);
     --snow: #b4c6d8;
     --snowbank: #ffffff;
+    --fir: #3d6b66;
+    --flake: #7fa3c4;
   }
 }
 
@@ -1923,6 +1933,8 @@ input[type='radio'] {
   --task-soft: #1f2d3b;
   --snow: #ffffff;
   --snowbank: #dfe9f3;
+  --fir: #4f857e;
+  --flake: #cfe0f0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1950,10 +1962,474 @@ input[type='radio'] {
     --task-soft: #1f2d3b;
     --snow: #ffffff;
     --snowbank: #dfe9f3;
+    --fir: #4f857e;
+    --flake: #cfe0f0;
   }
 }
 
-/* Guirlande lumineuse (Noël) */
+/* Thème printemps : clair (forcé, ou téléphone en clair), puis sombre. */
+:root[data-ambiance='printemps'][data-theme='light'] {
+  --bg: #f2f5ec;
+  --surface: #fcfdf9;
+  --ink: #23291f;
+  --ink-2: #3a4434;
+  --muted: #5a6553;
+  --line: #e0e7d6;
+  --line-2: #c8d3bb;
+  --line-soft: #eaf0e2;
+  --accent: #ad3f68;
+  --accent-text: #8f2f53;
+  --accent-ink: #ffffff;
+  --accent-soft: #f7dce6;
+  --on-ink: #fcfdf9;
+  --star: #d9a21e;
+  --star-line: #a8780f;
+  --alert: #ad3f68;
+  --ok: #3f8a55;
+  --toast-bg: #2f4a33;
+  --toast-ink: #fcfdf9;
+  --check-line: #a3b096;
+  --task-soft: #e6ecdd;
+  --press: rgba(40, 60, 30, 0.07);
+  --hairline: rgba(40, 60, 30, 0.13);
+  --tile-rule: rgba(35, 41, 31, 0.12);
+  --backdrop: rgba(20, 30, 15, 0.42);
+  --shadow-sm: 0 1px 2px rgba(40, 60, 30, 0.07);
+  --shadow: 0 1px 2px rgba(40, 60, 30, 0.06), 0 8px 18px rgba(40, 60, 30, 0.08);
+  --shadow-lg: 0 12px 30px rgba(40, 60, 30, 0.18);
+  --fx: #ef9fbb, #f6c3d4, #e57fa4, #fbe0e9;
+  --grass: #8cbf7e;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ambiance='printemps']:not([data-theme='dark']) {
+    --bg: #f2f5ec;
+    --surface: #fcfdf9;
+    --ink: #23291f;
+    --ink-2: #3a4434;
+    --muted: #5a6553;
+    --line: #e0e7d6;
+    --line-2: #c8d3bb;
+    --line-soft: #eaf0e2;
+    --accent: #ad3f68;
+    --accent-text: #8f2f53;
+    --accent-ink: #ffffff;
+    --accent-soft: #f7dce6;
+    --on-ink: #fcfdf9;
+    --star: #d9a21e;
+    --star-line: #a8780f;
+    --alert: #ad3f68;
+    --ok: #3f8a55;
+    --toast-bg: #2f4a33;
+    --toast-ink: #fcfdf9;
+    --check-line: #a3b096;
+    --task-soft: #e6ecdd;
+    --press: rgba(40, 60, 30, 0.07);
+    --hairline: rgba(40, 60, 30, 0.13);
+    --tile-rule: rgba(35, 41, 31, 0.12);
+    --backdrop: rgba(20, 30, 15, 0.42);
+    --shadow-sm: 0 1px 2px rgba(40, 60, 30, 0.07);
+    --shadow: 0 1px 2px rgba(40, 60, 30, 0.06), 0 8px 18px rgba(40, 60, 30, 0.08);
+    --shadow-lg: 0 12px 30px rgba(40, 60, 30, 0.18);
+    --fx: #ef9fbb, #f6c3d4, #e57fa4, #fbe0e9;
+    --grass: #8cbf7e;
+  }
+}
+
+:root[data-ambiance='printemps'][data-theme='dark'] {
+  --bg: #151b14;
+  --surface: #1e261c;
+  --ink: #eef2e8;
+  --ink-2: #d5dccb;
+  --muted: #a8b39c;
+  --line: #2b3628;
+  --line-2: #435140;
+  --line-soft: #232d21;
+  --accent: #f08fb0;
+  --accent-text: #f5a9c3;
+  --accent-ink: #151b14;
+  --accent-soft: #3d2430;
+  --on-ink: #151b14;
+  --star: #f0c14b;
+  --star-line: #c99a25;
+  --alert: #ad3f68;
+  --ok: #8fd19e;
+  --toast-bg: #eef2e8;
+  --toast-ink: #151b14;
+  --check-line: #74846c;
+  --task-soft: #253023;
+  --fx: #f4b6c8, #f9d6e1, #ffe9f0, #eb9ab6;
+  --grass: #4f7a48;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ambiance='printemps']:not([data-theme='light']) {
+    --bg: #151b14;
+    --surface: #1e261c;
+    --ink: #eef2e8;
+    --ink-2: #d5dccb;
+    --muted: #a8b39c;
+    --line: #2b3628;
+    --line-2: #435140;
+    --line-soft: #232d21;
+    --accent: #f08fb0;
+    --accent-text: #f5a9c3;
+    --accent-ink: #151b14;
+    --accent-soft: #3d2430;
+    --on-ink: #151b14;
+    --star: #f0c14b;
+    --star-line: #c99a25;
+    --alert: #ad3f68;
+    --ok: #8fd19e;
+    --toast-bg: #eef2e8;
+    --toast-ink: #151b14;
+    --check-line: #74846c;
+    --task-soft: #253023;
+    --fx: #f4b6c8, #f9d6e1, #ffe9f0, #eb9ab6;
+    --grass: #4f7a48;
+  }
+}
+
+/* Thème paques : clair (forcé, ou téléphone en clair), puis sombre. */
+:root[data-ambiance='paques'][data-theme='light'] {
+  --bg: #f8f4e8;
+  --surface: #fffdf6;
+  --ink: #2b2730;
+  --ink-2: #443e4b;
+  --muted: #655d6c;
+  --line: #ebe4d3;
+  --line-2: #d9cfba;
+  --line-soft: #f2ecde;
+  --accent: #7250ad;
+  --accent-text: #5d3d96;
+  --accent-ink: #ffffff;
+  --accent-soft: #e9e1f6;
+  --on-ink: #fffdf6;
+  --star: #d9a21e;
+  --star-line: #a8780f;
+  --alert: #b84d38;
+  --ok: #4e8a57;
+  --toast-bg: #4a3a6b;
+  --toast-ink: #fffdf6;
+  --check-line: #b0a6b8;
+  --task-soft: #efe9dc;
+  --fx: #f6c94c, #b99be6, #8fd0b0, #f4a3b8, #8ec5ee;
+  --grass: #93c47d;
+  --garland-wire: #8a7f96;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ambiance='paques']:not([data-theme='dark']) {
+    --bg: #f8f4e8;
+    --surface: #fffdf6;
+    --ink: #2b2730;
+    --ink-2: #443e4b;
+    --muted: #655d6c;
+    --line: #ebe4d3;
+    --line-2: #d9cfba;
+    --line-soft: #f2ecde;
+    --accent: #7250ad;
+    --accent-text: #5d3d96;
+    --accent-ink: #ffffff;
+    --accent-soft: #e9e1f6;
+    --on-ink: #fffdf6;
+    --star: #d9a21e;
+    --star-line: #a8780f;
+    --alert: #b84d38;
+    --ok: #4e8a57;
+    --toast-bg: #4a3a6b;
+    --toast-ink: #fffdf6;
+    --check-line: #b0a6b8;
+    --task-soft: #efe9dc;
+    --fx: #f6c94c, #b99be6, #8fd0b0, #f4a3b8, #8ec5ee;
+    --grass: #93c47d;
+    --garland-wire: #8a7f96;
+  }
+}
+
+:root[data-ambiance='paques'][data-theme='dark'] {
+  --bg: #1a1724;
+  --surface: #242033;
+  --ink: #f1edf6;
+  --ink-2: #d9d3e3;
+  --muted: #ada5bb;
+  --line: #322c44;
+  --line-2: #4b4361;
+  --line-soft: #2a253a;
+  --accent: #b9a0f0;
+  --accent-text: #c9b5f5;
+  --accent-ink: #1a1724;
+  --accent-soft: #352c4f;
+  --on-ink: #1a1724;
+  --star: #f0c14b;
+  --star-line: #c99a25;
+  --alert: #b84d38;
+  --ok: #8fd19e;
+  --toast-bg: #f1edf6;
+  --toast-ink: #1a1724;
+  --check-line: #7a7290;
+  --task-soft: #2b2640;
+  --fx: #f6c94c, #b99be6, #8fd0b0, #f4a3b8, #8ec5ee;
+  --grass: #4d7a46;
+  --garland-wire: #7d7394;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ambiance='paques']:not([data-theme='light']) {
+    --bg: #1a1724;
+    --surface: #242033;
+    --ink: #f1edf6;
+    --ink-2: #d9d3e3;
+    --muted: #ada5bb;
+    --line: #322c44;
+    --line-2: #4b4361;
+    --line-soft: #2a253a;
+    --accent: #b9a0f0;
+    --accent-text: #c9b5f5;
+    --accent-ink: #1a1724;
+    --accent-soft: #352c4f;
+    --on-ink: #1a1724;
+    --star: #f0c14b;
+    --star-line: #c99a25;
+    --alert: #b84d38;
+    --ok: #8fd19e;
+    --toast-bg: #f1edf6;
+    --toast-ink: #1a1724;
+    --check-line: #7a7290;
+    --task-soft: #2b2640;
+    --fx: #f6c94c, #b99be6, #8fd0b0, #f4a3b8, #8ec5ee;
+    --grass: #4d7a46;
+    --garland-wire: #7d7394;
+  }
+}
+
+/* Thème ete : clair (forcé, ou téléphone en clair), puis sombre. */
+:root[data-ambiance='ete'][data-theme='light'] {
+  --bg: #f6f1e5;
+  --surface: #fffcf4;
+  --ink: #1f2a2c;
+  --ink-2: #364446;
+  --muted: #586466;
+  --line: #e8e0cf;
+  --line-2: #d5c9b2;
+  --line-soft: #f0e9da;
+  --accent: #0d7184;
+  --accent-text: #0a5b6b;
+  --accent-ink: #ffffff;
+  --accent-soft: #d3edf0;
+  --on-ink: #fffcf4;
+  --star: #e0a21a;
+  --star-line: #a8780f;
+  --alert: #bf4c33;
+  --ok: #3f8a5f;
+  --toast-bg: #0f4c58;
+  --toast-ink: #fffcf4;
+  --check-line: #a8a597;
+  --task-soft: #ece6d6;
+  --fx: #f2b632, #f7cf63, #ffdf8a;
+  --wave: #86cfd9;
+  --wave-2: #b9e4ea;
+  --sun: rgba(255, 196, 80, 0.28);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ambiance='ete']:not([data-theme='dark']) {
+    --bg: #f6f1e5;
+    --surface: #fffcf4;
+    --ink: #1f2a2c;
+    --ink-2: #364446;
+    --muted: #586466;
+    --line: #e8e0cf;
+    --line-2: #d5c9b2;
+    --line-soft: #f0e9da;
+    --accent: #0d7184;
+    --accent-text: #0a5b6b;
+    --accent-ink: #ffffff;
+    --accent-soft: #d3edf0;
+    --on-ink: #fffcf4;
+    --star: #e0a21a;
+    --star-line: #a8780f;
+    --alert: #bf4c33;
+    --ok: #3f8a5f;
+    --toast-bg: #0f4c58;
+    --toast-ink: #fffcf4;
+    --check-line: #a8a597;
+    --task-soft: #ece6d6;
+    --fx: #f2b632, #f7cf63, #ffdf8a;
+    --wave: #86cfd9;
+    --wave-2: #b9e4ea;
+    --sun: rgba(255, 196, 80, 0.28);
+  }
+}
+
+:root[data-ambiance='ete'][data-theme='dark'] {
+  --bg: #0e1b20;
+  --surface: #15282e;
+  --ink: #e8f1f2;
+  --ink-2: #cfdcde;
+  --muted: #9fb3b6;
+  --line: #22383f;
+  --line-2: #36515a;
+  --line-soft: #1b3036;
+  --accent: #5cc8d6;
+  --accent-text: #7fd5e0;
+  --accent-ink: #0e1b20;
+  --accent-soft: #163a42;
+  --on-ink: #0e1b20;
+  --star: #f0c14b;
+  --star-line: #c99a25;
+  --alert: #bf4c33;
+  --ok: #7fd1ad;
+  --toast-bg: #e8f1f2;
+  --toast-ink: #0e1b20;
+  --check-line: #5f7c82;
+  --task-soft: #1b3138;
+  --fx: #f3e38a, #d9f08c, #fff3b0;
+  --wave: #1f6470;
+  --wave-2: #174a54;
+  --sun: rgba(140, 210, 230, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ambiance='ete']:not([data-theme='light']) {
+    --bg: #0e1b20;
+    --surface: #15282e;
+    --ink: #e8f1f2;
+    --ink-2: #cfdcde;
+    --muted: #9fb3b6;
+    --line: #22383f;
+    --line-2: #36515a;
+    --line-soft: #1b3036;
+    --accent: #5cc8d6;
+    --accent-text: #7fd5e0;
+    --accent-ink: #0e1b20;
+    --accent-soft: #163a42;
+    --on-ink: #0e1b20;
+    --star: #f0c14b;
+    --star-line: #c99a25;
+    --alert: #bf4c33;
+    --ok: #7fd1ad;
+    --toast-bg: #e8f1f2;
+    --toast-ink: #0e1b20;
+    --check-line: #5f7c82;
+    --task-soft: #1b3138;
+    --fx: #f3e38a, #d9f08c, #fff3b0;
+    --wave: #1f6470;
+    --wave-2: #174a54;
+    --sun: rgba(140, 210, 230, 0.08);
+  }
+}
+
+/* Thème halloween : clair (forcé, ou téléphone en clair), puis sombre. */
+:root[data-ambiance='halloween'][data-theme='light'] {
+  --bg: #f6eee4;
+  --surface: #fffaf3;
+  --ink: #2a2228;
+  --ink-2: #43383f;
+  --muted: #665960;
+  --line: #e9ddd0;
+  --line-2: #d6c6b6;
+  --line-soft: #f0e6da;
+  --accent: #bd4f17;
+  --accent-text: #9c3f0e;
+  --accent-ink: #ffffff;
+  --accent-soft: #f8decb;
+  --on-ink: #fffaf3;
+  --star: #d98f1e;
+  --star-line: #a86a10;
+  --alert: #bd4f17;
+  --ok: #5b8a3a;
+  --toast-bg: #3b2a4a;
+  --toast-ink: #fffaf3;
+  --check-line: #ab9ca4;
+  --task-soft: #eee3d7;
+  --fx: #c9561d, #e08a2e, #a8452a, #d9a441;
+  --garland-wire: #4a3a55;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ambiance='halloween']:not([data-theme='dark']) {
+    --bg: #f6eee4;
+    --surface: #fffaf3;
+    --ink: #2a2228;
+    --ink-2: #43383f;
+    --muted: #665960;
+    --line: #e9ddd0;
+    --line-2: #d6c6b6;
+    --line-soft: #f0e6da;
+    --accent: #bd4f17;
+    --accent-text: #9c3f0e;
+    --accent-ink: #ffffff;
+    --accent-soft: #f8decb;
+    --on-ink: #fffaf3;
+    --star: #d98f1e;
+    --star-line: #a86a10;
+    --alert: #bd4f17;
+    --ok: #5b8a3a;
+    --toast-bg: #3b2a4a;
+    --toast-ink: #fffaf3;
+    --check-line: #ab9ca4;
+    --task-soft: #eee3d7;
+    --fx: #c9561d, #e08a2e, #a8452a, #d9a441;
+    --garland-wire: #4a3a55;
+  }
+}
+
+:root[data-ambiance='halloween'][data-theme='dark'] {
+  --bg: #17121f;
+  --surface: #221a2c;
+  --ink: #f3ecf2;
+  --ink-2: #dcd2dc;
+  --muted: #b0a4b2;
+  --line: #33283f;
+  --line-2: #4c3f5a;
+  --line-soft: #2a2135;
+  --accent: #f28c3a;
+  --accent-text: #f6a463;
+  --accent-ink: #17121f;
+  --accent-soft: #3e2619;
+  --on-ink: #17121f;
+  --star: #f0c14b;
+  --star-line: #c99a25;
+  --alert: #bd4f17;
+  --ok: #a6d47a;
+  --toast-bg: #f3ecf2;
+  --toast-ink: #17121f;
+  --check-line: #7d6e86;
+  --task-soft: #2a2036;
+  --fx: #e0782a, #f0a040, #b8552a, #c98a3a;
+  --garland-wire: #8a7898;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ambiance='halloween']:not([data-theme='light']) {
+    --bg: #17121f;
+    --surface: #221a2c;
+    --ink: #f3ecf2;
+    --ink-2: #dcd2dc;
+    --muted: #b0a4b2;
+    --line: #33283f;
+    --line-2: #4c3f5a;
+    --line-soft: #2a2135;
+    --accent: #f28c3a;
+    --accent-text: #f6a463;
+    --accent-ink: #17121f;
+    --accent-soft: #3e2619;
+    --on-ink: #17121f;
+    --star: #f0c14b;
+    --star-line: #c99a25;
+    --alert: #bd4f17;
+    --ok: #a6d47a;
+    --toast-bg: #f3ecf2;
+    --toast-ink: #17121f;
+    --check-line: #7d6e86;
+    --task-soft: #2a2036;
+    --fx: #e0782a, #f0a040, #b8552a, #c98a3a;
+    --garland-wire: #8a7898;
+  }
+}
+
+/* Bandeau décoratif du haut : guirlande (Noël, Halloween), flocons (Hiver), fleurs (Printemps), fanions (Pâques). */
 .garland {
   position: absolute;
   top: env(safe-area-inset-top);
@@ -1964,12 +2440,16 @@ input[type='radio'] {
   z-index: 6;
 }
 
-.garland svg {
+.garland > svg {
   position: absolute;
   left: 0;
   top: 0;
   width: 100%;
   height: 20px;
+}
+
+.bunting > svg {
+  height: 26px;
 }
 
 .bulb {
@@ -1995,6 +2475,26 @@ input[type='radio'] {
   background: var(--garland-wire);
 }
 
+/* Lampion citrouille (Halloween) : plus large, avec côtes et tige verte. */
+.bulb.pumpkin {
+  width: 12px;
+  height: 10px;
+  margin-left: -6px;
+  border-radius: 48%;
+  box-shadow:
+    inset 3px 0 0 -1px rgba(120, 50, 0, 0.35),
+    inset -3px 0 0 -1px rgba(120, 50, 0, 0.35),
+    0 0 8px 1px var(--bulb);
+}
+
+.bulb.pumpkin::before {
+  left: 5px;
+  width: 2px;
+  height: 4px;
+  top: -3px;
+  background: #5d7a2a;
+}
+
 @keyframes twinkle {
   0%,
   100% {
@@ -2005,12 +2505,93 @@ input[type='radio'] {
   }
 }
 
-:root[data-ambiance='noel'] .topbar {
+/* Figurines de bois suspendues (Noël) */
+.ornament {
+  position: absolute;
+  top: 9px;
+  margin-left: -6.5px;
+  line-height: 0;
+  transform-origin: 50% -4px;
+  animation: swing 3.4s ease-in-out infinite alternate;
+}
+
+.ornament::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: -4px;
+  width: 1px;
+  height: 5px;
+  background: var(--garland-wire);
+}
+
+/* Branches de sapin aux bouts de la guirlande (Noël) */
+.garland > .sprig {
+  top: -3px;
+  width: 40px;
+  height: 26px;
+  z-index: 1;
+}
+
+.garland > .sprig.left {
+  left: -14px;
+}
+
+.garland > .sprig.right {
+  left: auto;
+  right: -14px;
+  transform: scaleX(-1);
+}
+
+/* Flocons suspendus (Hiver) */
+.hang {
+  position: absolute;
+  top: 0;
+  line-height: 0;
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  animation: swing-x 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes swing-x {
+  from {
+    transform: translateX(-50%) rotate(-6deg);
+  }
+  to {
+    transform: translateX(-50%) rotate(6deg);
+  }
+}
+
+/* Guirlande de fleurs (Printemps) */
+.vine > svg {
+  height: 24px;
+}
+
+.vine-item {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.vine-item.leaf {
+  top: 2px;
+}
+
+:root:is([data-ambiance='noel'], [data-ambiance='hiver'], [data-ambiance='printemps'], [data-ambiance='paques'], [data-ambiance='halloween']) .topbar {
   padding-top: calc(26px + env(safe-area-inset-top));
 }
 
-/* Neige (Noël, Hiver) */
-.snow {
+/* Décor animé : neige, pétales, confettis, reflets, feuilles */
+.fx {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2019,12 +2600,41 @@ input[type='radio'] {
   z-index: 15;
 }
 
-/* Petit tas de neige posé sur la barre d'onglets (Hiver) */
-:root[data-ambiance='hiver'] .tabbar {
+/* Petits dessins aux coins de la barre d'onglets */
+.tabbar {
   position: relative;
 }
 
-:root[data-ambiance='hiver'] .tabbar::before {
+.tab-decor {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tab-decor .corner {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+
+.tab-decor .left {
+  left: 6px;
+}
+
+.tab-decor .right {
+  right: 6px;
+}
+
+/* Laisse la place aux dessins en bas de page, une fois tout défilé. */
+:root[data-ambiance] .main {
+  padding-bottom: 52px;
+}
+
+/* Bord de la barre d'onglets : congère (Hiver), herbe (Printemps, Pâques), vagues (Été) */
+:root:is([data-ambiance='hiver'], [data-ambiance='printemps'], [data-ambiance='paques'], [data-ambiance='ete']) .tabbar::before {
   content: '';
   position: absolute;
   left: 0;
@@ -2032,10 +2642,54 @@ input[type='radio'] {
   top: -9px;
   height: 10px;
   pointer-events: none;
+}
+
+:root[data-ambiance='hiver'] .tabbar::before {
   background:
     radial-gradient(ellipse 19px 9px at 50% 100%, var(--snowbank) 97%, transparent 100%) 0 0 / 38px 10px repeat-x,
     radial-gradient(ellipse 13px 6px at 50% 100%, var(--snowbank) 97%, transparent 100%) 19px 0 / 38px 10px repeat-x;
   filter: drop-shadow(0 -1px 0 var(--line));
+}
+
+:root:is([data-ambiance='printemps'], [data-ambiance='paques']) .tabbar::before {
+  background: var(--grass);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M0 10 Q2 3 3.5 10 Q5 1 7.5 10 Q9 5 10.5 10 Q12.5 0 14.5 10 Q16 4 18 10 Q20 2 21.5 10 Q23 6 24 10 Z'/%3E%3C/svg%3E") 0 0 / 24px 10px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M0 10 Q2 3 3.5 10 Q5 1 7.5 10 Q9 5 10.5 10 Q12.5 0 14.5 10 Q16 4 18 10 Q20 2 21.5 10 Q23 6 24 10 Z'/%3E%3C/svg%3E") 0 0 / 24px 10px repeat-x;
+}
+
+/* Œufs cachés dans l'herbe (Pâques), entre les dessins des coins */
+:root[data-ambiance='paques'] .tabbar::after {
+  content: '';
+  position: absolute;
+  left: 84px;
+  right: 84px;
+  top: -12px;
+  height: 12px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12'%3E%3Cellipse cx='12' cy='7' rx='4' ry='5' fill='%23f6c94c'/%3E%3Cpath d='M8.4 7 l1.8 -1.4 l1.8 1.4 l1.8 -1.4 l1.8 1.4' fill='none' stroke='%23fff' stroke-width='0.9'/%3E%3Cellipse cx='46' cy='7.5' rx='3.6' ry='4.5' fill='%23b99be6'/%3E%3Ccircle cx='45' cy='6.5' r='0.8' fill='%23fff'/%3E%3Ccircle cx='47.4' cy='8.6' r='0.8' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 72px 12px repeat-x;
+}
+
+:root[data-ambiance='ete'] .tabbar::before {
+  top: -7px;
+  height: 8px;
+  background: var(--wave);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0 Z'/%3E%3C/svg%3E") 0 0 / 40px 8px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0 Z'/%3E%3C/svg%3E") 0 0 / 40px 8px repeat-x;
+  animation: waves 7s linear infinite;
+}
+
+@keyframes waves {
+  to {
+    -webkit-mask-position: 40px 0;
+    mask-position: 40px 0;
+  }
+}
+
+/* Soleil discret en haut (Été) ; clair de lune la nuit */
+:root[data-ambiance='ete'] .app {
+  background:
+    radial-gradient(circle at 100% 0, var(--sun), transparent 200px),
+    var(--bg);
 }
 
 .theme-swatch {
@@ -2052,6 +2706,10 @@ input[type='radio'] {
   gap: 10px;
   min-height: 44px;
   font-weight: 700;
+}
+
+.switch-row.sub {
+  padding-left: 32px;
 }
 
 .switch-row input {
