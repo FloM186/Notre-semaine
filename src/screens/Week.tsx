@@ -14,6 +14,7 @@ import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week'
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, tint, useToast } from '../ui/kit';
 import { ActivityTypeForm } from './ActivityTypes';
+import { playSound } from '../ui/sounds';
 import { ComposeSheet, useAddToWeek } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -183,7 +184,14 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
           {item.note && !editing && <div className="sub">{item.note}</div>}
         </div>
         {item.kind !== 'meal' && (
-          <button className="done-btn" aria-pressed={Boolean(item.done)} onClick={() => setAgendaDone(fid, item.id, !item.done)}>
+          <button
+            className="done-btn"
+            aria-pressed={Boolean(item.done)}
+            onClick={() => {
+              setAgendaDone(fid, item.id, !item.done);
+              if (!item.done) playSound(['sport', 'stretch', 'date'].includes(item.kind) ? 'star' : 'check');
+            }}
+          >
             {item.done && <CheckIcon size={16} />}
             {item.done ? 'Fait' : 'À faire'}
           </button>

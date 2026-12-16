@@ -21,6 +21,7 @@ C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android de
 Style « Doux et chaleureux » : fond crème, accent terracotta, tuiles pastel, police ronde (Nunito), grands arrondis et ombres légères.
 - **Mode nuit :** il suit le réglage du téléphone, ou se force dans Famille > Apparence. Ce réglage est propre à chaque téléphone.
 - **Animations discrètes :** l'écran glisse en fondu au changement d'onglet, les fenêtres montent avec un léger rebond, la coche se dessine dans les courses, et les étoiles s'allument. Elles sont coupées si le téléphone demande moins d'animations.
+- **Thèmes de saison :** Réglages > Apparence > Thème. Noël (rouge et sapin, guirlande lumineuse, neige) ou Hiver (bleu glacier, neige, congère sur la barre d'onglets), en clair comme en sombre. Deux options : « Décor animé » (la neige) et « Petits sons » (grelots ou cristal à la coche d'un article, petit carillon quand une étoile est gagnée). Les sons sont fabriqués par le téléphone : aucun fichier à télécharger. Choix propre à chaque téléphone, sans bascule automatique selon la date.
 
 ## Mise en route (environ 20 minutes, une seule fois)
 
@@ -101,6 +102,7 @@ npm run test:e2e-v12      # fréquences, glisser-déposer au doigt, photo, activ
 npm run test:e2e-lot1     # courses sans quantités, filtres, activités personnalisées, graphique des étoiles
 npm run test:e2e-lot2     # catalogue d'idées de recettes, Miam composé, courses regroupées
 npm run test:e2e-lot5     # autocomplétion des courses et historique partagé (deux téléphones)
+npm run test:e2e-lot7a    # thèmes Noël et Hiver : palette, guirlande, neige, sons, animations réduites
 ```
 
 ## Organisation du code
@@ -110,7 +112,7 @@ src/
   lib/          logique pure et testée : ingrédients (lecture, unités, rayons), semaines ISO, étoiles, notes Markdown, recettes d'exemple
   data/         Firebase : écritures (actions.ts), abonnements temps réel (store.tsx) ; Dropbox (dropbox.ts) et sauvegarde (backup.ts)
   screens/      les écrans : Recettes, Semaine, Courses, Sport, Famille, Accueil
-  ui/           composants communs : feuilles, messages, icônes, installation
+  ui/           composants communs : feuilles, messages, icônes, installation, thèmes (theme.ts), décor (Ambiance.tsx), sons (sounds.ts)
 firestore.rules règles de sécurité (seuls les membres d'une famille accèdent à ses données)
 ```
 

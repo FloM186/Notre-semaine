@@ -10,7 +10,8 @@ import { ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
 import { useInstallPrompt } from '../ui/install';
 import { BackupCard } from './Backup';
-import { applyAppearance, getAppearance, type Appearance } from '../ui/theme';
+import { AMBIANCES, applyAmbiance, applyAppearance, getAppearance, setDecor, setSons, usePrefs, type Appearance } from '../ui/theme';
+import { playSound } from '../ui/sounds';
 
 export function FamilySheet({ onClose }: { onClose: () => void }) {
   const { family, fid, members, me } = useFamily();
@@ -19,6 +20,7 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
   const [childName, setChildName] = useState('');
   const install = useInstallPrompt();
   const [appearance, setAppearance] = useState<Appearance>(getAppearance);
+  const prefs = usePrefs();
 
   const shareText = `Rejoins « ${family.name} » sur Notre semaine : ${location.origin}${import.meta.env.BASE_URL}?rejoindre=${family.joinCode} (code : ${family.joinCode})`;
 
@@ -88,7 +90,7 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
 
       <div className="card stack">
         <div style={{ fontWeight: 800 }}>Apparence</div>
-        <div className="chips" role="radiogroup" aria-label="Apparence">
+        <div className="chips wrap" role="radiogroup" aria-label="Apparence">
           {(
             [
               ['auto', 'Comme le téléphone'],
@@ -110,7 +112,35 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <p className="hint">Ce réglage ne concerne que ce téléphone.</p>
+        <div style={{ fontWeight: 800, marginTop: 4 }}>Thème</div>
+        <div className="chips wrap" role="radiogroup" aria-label="Thème">
+          {AMBIANCES.map((a) => (
+            <button key={a.id} className="chip" role="radio" aria-checked={prefs.ambiance === a.id} onClick={() => applyAmbiance(a.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span className="theme-swatch" aria-hidden="true" style={{ background: `linear-gradient(135deg, ${a.swatch[0]} 50%, ${a.swatch[1]} 50%)` }} />
+              {a.label}
+            </button>
+          ))}
+        </div>
+        {prefs.ambiance !== 'classique' && (
+          <>
+            <label className="switch-row">
+              <input type="checkbox" checked={prefs.decor} onChange={(e) => setDecor(e.target.checked)} />
+              Décor animé (neige)
+            </label>
+            <label className="switch-row">
+              <input
+                type="checkbox"
+                checked={prefs.sons}
+                onChange={(e) => {
+                  setSons(e.target.checked);
+                  if (e.target.checked) playSound('star');
+                }}
+              />
+              Petits sons (coche, étoile gagnée)
+            </label>
+          </>
+        )}
+        <p className="hint">Ces réglages ne concernent que ce téléphone.</p>
       </div>
 
       <BackupCard />

@@ -5,6 +5,7 @@ import { useFamily } from '../data/store';
 import { db } from '../firebase';
 import { frequentItems, suggestItems, type HistoryEntry } from '../lib/suggest';
 import { useLastShoppingChange, when } from './Sync';
+import { playSound } from '../ui/sounds';
 import { AISLES, normalizeName } from '../lib/ingredients';
 import type { ShoppingItem } from '../lib/types';
 import { CheckIcon, DotsIcon, PlusIcon } from '../ui/Icons';
@@ -149,7 +150,10 @@ export function ShoppingScreen() {
             {s.items.map((i) => {
               return (
                 <div key={i.key} className={`item${i.checked ? ' checked' : ''}`}>
-                  <button className="item-toggle" aria-pressed={i.checked} onClick={() => i.items.forEach((x) => setItemChecked(fid, user.uid, x, !i.checked))}>
+                  <button className="item-toggle" aria-pressed={i.checked} onClick={() => {
+                      i.items.forEach((x) => setItemChecked(fid, user.uid, x, !i.checked));
+                      if (!i.checked) playSound('check');
+                    }}>
                     <span className="check" aria-hidden="true">
                       {i.checked && <CheckIcon size={16} />}
                     </span>

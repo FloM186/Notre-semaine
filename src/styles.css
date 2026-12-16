@@ -37,6 +37,9 @@
   --shadow-lg: 0 12px 30px rgba(70, 45, 25, 0.18);
   /* Part de la couleur d'une tuile mélangée au fond (100 % de jour, atténuée la nuit). */
   --tint: 100%;
+  --snow: #c9d4de;
+  --snowbank: #ffffff;
+  --garland-wire: #5a4a3f;
   color-scheme: light;
   --radius: 22px;
   --radius-sm: 14px;
@@ -1718,6 +1721,343 @@ input[type='radio'] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- Thèmes de saison ---------- */
+
+/* Thème noel : clair (forcé, ou téléphone en clair), puis sombre. */
+:root[data-ambiance='noel'][data-theme='light'] {
+  --bg: #f6f0e6;
+  --surface: #fffcf7;
+  --ink: #2a2320;
+  --ink-2: #463b35;
+  --muted: #6b5f57;
+  --line: #eadfd0;
+  --line-2: #d8c7b4;
+  --line-soft: #f1e8dc;
+  --accent: #b23a2e;
+  --accent-text: #8e2a21;
+  --accent-ink: #ffffff;
+  --accent-soft: #f6dcd5;
+  --on-ink: #fffcf7;
+  --star: #d9a21e;
+  --star-line: #a8780f;
+  --alert: #b23a2e;
+  --ok: #2f7d55;
+  --toast-bg: #2f5d46;
+  --toast-ink: #fffcf7;
+  --snow: #c3d1de;
+  --garland-wire: #3a5a47;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ambiance='noel']:not([data-theme='dark']) {
+    --bg: #f6f0e6;
+    --surface: #fffcf7;
+    --ink: #2a2320;
+    --ink-2: #463b35;
+    --muted: #6b5f57;
+    --line: #eadfd0;
+    --line-2: #d8c7b4;
+    --line-soft: #f1e8dc;
+    --accent: #b23a2e;
+    --accent-text: #8e2a21;
+    --accent-ink: #ffffff;
+    --accent-soft: #f6dcd5;
+    --on-ink: #fffcf7;
+    --star: #d9a21e;
+    --star-line: #a8780f;
+    --alert: #b23a2e;
+    --ok: #2f7d55;
+    --toast-bg: #2f5d46;
+    --toast-ink: #fffcf7;
+    --snow: #c3d1de;
+    --garland-wire: #3a5a47;
+  }
+}
+
+:root[data-ambiance='noel'][data-theme='dark'] {
+  --bg: #14201a;
+  --surface: #1d2b24;
+  --ink: #f3ede3;
+  --ink-2: #ddd5c8;
+  --muted: #b3ada0;
+  --line: #2c3d34;
+  --line-2: #45584d;
+  --line-soft: #24342c;
+  --accent: #ef7b6e;
+  --accent-text: #f59a8f;
+  --accent-ink: #14201a;
+  --accent-soft: #3d2622;
+  --on-ink: #14201a;
+  --star: #f0c14b;
+  --star-line: #c99a25;
+  --alert: #b23a2e;
+  --ok: #7fc79b;
+  --toast-bg: #f3ede3;
+  --toast-ink: #14201a;
+  --check-line: #6f8a7c;
+  --task-soft: #2a3a31;
+  --snow: #ffffff;
+  --garland-wire: #8aa898;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ambiance='noel']:not([data-theme='light']) {
+    --bg: #14201a;
+    --surface: #1d2b24;
+    --ink: #f3ede3;
+    --ink-2: #ddd5c8;
+    --muted: #b3ada0;
+    --line: #2c3d34;
+    --line-2: #45584d;
+    --line-soft: #24342c;
+    --accent: #ef7b6e;
+    --accent-text: #f59a8f;
+    --accent-ink: #14201a;
+    --accent-soft: #3d2622;
+    --on-ink: #14201a;
+    --star: #f0c14b;
+    --star-line: #c99a25;
+    --alert: #b23a2e;
+    --ok: #7fc79b;
+    --toast-bg: #f3ede3;
+    --toast-ink: #14201a;
+    --check-line: #6f8a7c;
+    --task-soft: #2a3a31;
+    --snow: #ffffff;
+    --garland-wire: #8aa898;
+  }
+}
+
+/* Thème hiver : clair (forcé, ou téléphone en clair), puis sombre. */
+:root[data-ambiance='hiver'][data-theme='light'] {
+  --bg: #eef3f7;
+  --surface: #fafcfe;
+  --ink: #1f2a36;
+  --ink-2: #364556;
+  --muted: #566678;
+  --line: #dbe4ed;
+  --line-2: #c3d0dd;
+  --line-soft: #e8eef4;
+  --accent: #2d6a9f;
+  --accent-text: #235684;
+  --accent-ink: #ffffff;
+  --accent-soft: #dceaf6;
+  --on-ink: #fafcfe;
+  --star: #d9a21e;
+  --star-line: #a8780f;
+  --alert: #c25a3c;
+  --ok: #2f8f6a;
+  --toast-bg: #1f2a36;
+  --toast-ink: #fafcfe;
+  --check-line: #9fb0c2;
+  --task-soft: #e3eaf1;
+  --press: rgba(31, 42, 54, 0.07);
+  --hairline: rgba(31, 42, 54, 0.12);
+  --tile-rule: rgba(31, 42, 54, 0.12);
+  --backdrop: rgba(15, 25, 40, 0.42);
+  --shadow-sm: 0 1px 2px rgba(30, 50, 80, 0.07);
+  --shadow: 0 1px 2px rgba(30, 50, 80, 0.06), 0 8px 18px rgba(30, 50, 80, 0.08);
+  --shadow-lg: 0 12px 30px rgba(30, 50, 80, 0.2);
+  --snow: #b4c6d8;
+  --snowbank: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ambiance='hiver']:not([data-theme='dark']) {
+    --bg: #eef3f7;
+    --surface: #fafcfe;
+    --ink: #1f2a36;
+    --ink-2: #364556;
+    --muted: #566678;
+    --line: #dbe4ed;
+    --line-2: #c3d0dd;
+    --line-soft: #e8eef4;
+    --accent: #2d6a9f;
+    --accent-text: #235684;
+    --accent-ink: #ffffff;
+    --accent-soft: #dceaf6;
+    --on-ink: #fafcfe;
+    --star: #d9a21e;
+    --star-line: #a8780f;
+    --alert: #c25a3c;
+    --ok: #2f8f6a;
+    --toast-bg: #1f2a36;
+    --toast-ink: #fafcfe;
+    --check-line: #9fb0c2;
+    --task-soft: #e3eaf1;
+    --press: rgba(31, 42, 54, 0.07);
+    --hairline: rgba(31, 42, 54, 0.12);
+    --tile-rule: rgba(31, 42, 54, 0.12);
+    --backdrop: rgba(15, 25, 40, 0.42);
+    --shadow-sm: 0 1px 2px rgba(30, 50, 80, 0.07);
+    --shadow: 0 1px 2px rgba(30, 50, 80, 0.06), 0 8px 18px rgba(30, 50, 80, 0.08);
+    --shadow-lg: 0 12px 30px rgba(30, 50, 80, 0.2);
+    --snow: #b4c6d8;
+    --snowbank: #ffffff;
+  }
+}
+
+:root[data-ambiance='hiver'][data-theme='dark'] {
+  --bg: #0f1720;
+  --surface: #17222e;
+  --ink: #e6eef6;
+  --ink-2: #cdd8e3;
+  --muted: #9db0c3;
+  --line: #263545;
+  --line-2: #3a4c5f;
+  --line-soft: #1d2a37;
+  --accent: #7fb3e6;
+  --accent-text: #9cc6ef;
+  --accent-ink: #0f1720;
+  --accent-soft: #1b3247;
+  --on-ink: #0f1720;
+  --star: #f0c14b;
+  --star-line: #c99a25;
+  --alert: #c25a3c;
+  --ok: #7fd1ad;
+  --toast-bg: #e6eef6;
+  --toast-ink: #0f1720;
+  --check-line: #6f8396;
+  --task-soft: #1f2d3b;
+  --snow: #ffffff;
+  --snowbank: #dfe9f3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ambiance='hiver']:not([data-theme='light']) {
+    --bg: #0f1720;
+    --surface: #17222e;
+    --ink: #e6eef6;
+    --ink-2: #cdd8e3;
+    --muted: #9db0c3;
+    --line: #263545;
+    --line-2: #3a4c5f;
+    --line-soft: #1d2a37;
+    --accent: #7fb3e6;
+    --accent-text: #9cc6ef;
+    --accent-ink: #0f1720;
+    --accent-soft: #1b3247;
+    --on-ink: #0f1720;
+    --star: #f0c14b;
+    --star-line: #c99a25;
+    --alert: #c25a3c;
+    --ok: #7fd1ad;
+    --toast-bg: #e6eef6;
+    --toast-ink: #0f1720;
+    --check-line: #6f8396;
+    --task-soft: #1f2d3b;
+    --snow: #ffffff;
+    --snowbank: #dfe9f3;
+  }
+}
+
+/* Guirlande lumineuse (Noël) */
+.garland {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: 8px;
+  right: 8px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.garland svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 20px;
+}
+
+.bulb {
+  position: absolute;
+  top: 11px;
+  width: 7px;
+  height: 11px;
+  margin-left: -3.5px;
+  border-radius: 50% 50% 46% 46%;
+  background: var(--bulb);
+  box-shadow: 0 0 7px 1px var(--bulb);
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+
+.bulb::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 1.5px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--garland-wire);
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+:root[data-ambiance='noel'] .topbar {
+  padding-top: calc(26px + env(safe-area-inset-top));
+}
+
+/* Neige (Noël, Hiver) */
+.snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* Petit tas de neige posé sur la barre d'onglets (Hiver) */
+:root[data-ambiance='hiver'] .tabbar {
+  position: relative;
+}
+
+:root[data-ambiance='hiver'] .tabbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -9px;
+  height: 10px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 19px 9px at 50% 100%, var(--snowbank) 97%, transparent 100%) 0 0 / 38px 10px repeat-x,
+    radial-gradient(ellipse 13px 6px at 50% 100%, var(--snowbank) 97%, transparent 100%) 19px 0 / 38px 10px repeat-x;
+  filter: drop-shadow(0 -1px 0 var(--line));
+}
+
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  flex: none;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.switch-row input {
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
 
 /* Placé en dernier pour l'emporter sur le fond des pastilles et des boutons. */

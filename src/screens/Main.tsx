@@ -10,6 +10,7 @@ import { RecipesScreen } from './Recipes';
 import { ShoppingScreen, groupRows } from './Shopping';
 import { SportScreen } from './Sport';
 import { SyncBadge } from './Sync';
+import { Ambiance } from '../ui/Ambiance';
 import { WeekScreen } from './Week';
 
 type Tab = 'recettes' | 'semaine' | 'courses' | 'sport';
@@ -39,6 +40,7 @@ export function Main() {
 
   return (
     <div className="app">
+      <Ambiance />
       <header className="topbar">
         <div className="topbar-row">
           <div className="title-block">
