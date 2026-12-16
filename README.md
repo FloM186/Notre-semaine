@@ -10,7 +10,7 @@ C'est une PWA : une appli web qu'on installe sur l'écran d'accueil d'Android de
 - **Idées de recettes** : un catalogue de recettes prêtes à ajouter en un geste (Miam composé, galette de sarrasin, phở au saté, tartiflette, raclette, yakisoba, pâtes de Papa Lapin…). Celles que la famille a déjà ne sont pas reproposées.
 - **Miam composé** : une recette « à composer ». Quand on l'ajoute au menu, on coche ce qu'on veut dans quatre listes (féculents, légumes, protéines, sauces). Seuls les choix cochés partent dans les courses. Les listes se modifient dans la recette, et n'importe quelle recette peut devenir « à composer ».
 - **Semaine** : 7 jours × matin, midi, après-midi, soir, visibles d'un coup sur un téléphone. L'en-tête des créneaux reste affiché au défilement. Le menu de la semaine s'affiche en bandeau, avec les recettes encore à placer en pointillés. Dans chaque créneau, on place un repas ou une activité : sport, étirements, date, balade, activité famille, batch cooking ou tâche. Chaque activité peut avoir un petit commentaire, modifiable ensuite, et concerner une personne ou tout le monde.
-- **Courses** : la liste est partagée en temps réel et rangée par rayon, sans quantités : juste l'article et la ou les recettes qui l'ont ajouté. Un même produit demandé par plusieurs recettes n'apparaît qu'une fois. Les articles cochés descendent dans « Dans le panier ». On peut aussi ajouter un article à la main. Retirer une recette du menu retire ses ingrédients pas encore achetés. Tout marche **hors connexion** et se resynchronise au retour du réseau.
+- **Courses** : la liste est partagée en temps réel et rangée par rayon, sans quantités : juste l'article et la ou les recettes qui l'ont ajouté. Un même produit demandé par plusieurs recettes n'apparaît qu'une fois. Pendant la saisie, l'appli propose des articles, en s'appuyant sur environ 280 produits courants et sur l'historique de la famille, partagé entre les téléphones. Un appui ajoute l'article. Champ vide, elle propose les articles « souvent achetés ». Les articles cochés descendent dans « Dans le panier ». On peut aussi ajouter un article à la main. Retirer une recette du menu retire ses ingrédients pas encore achetés. Tout marche **hors connexion** et se resynchronise au retour du réseau.
 - **Activités** : les objectifs de la semaine de chacun (sport, étirements, date ❤️), avec une étoile par séance faite, et un graphique des étoiles sur 3 ou 6 mois. Un date prévu « pour tout le monde » compte pour chacun. « Gérer les activités » permet de choisir une activité dans une liste déroulante pour la renommer, changer sa couleur ou la supprimer, y compris les activités de base. On peut aussi en créer de nouvelles, ici ou directement depuis un créneau.
 - **Synchronisation** : sous chaque titre, « À jour · 14:32 », « Envoi… » ou « Hors ligne ». En le touchant, on voit le détail : dernier échange avec le serveur, et qui a modifié la liste de courses en dernier. On y trouve aussi les défis sport : chaque personne a un objectif hebdomadaire, par défaut 2 séances de sport et 1 d'étirements. Une étoile par séance marquée « faite », dans la limite de l'objectif. Un score famille s'affiche dans l'en-tête.
 - **Famille** : invitation par code à 6 caractères, profils enfants sans compte, objectifs, couleurs et installation sur le téléphone.
@@ -100,6 +100,7 @@ npm run test:e2e-backup   # sauvegarde Dropbox simulée (dev lancé avec VITE_DR
 npm run test:e2e-v12      # fréquences, glisser-déposer au doigt, photo, activités, semaine compacte
 npm run test:e2e-lot1     # courses sans quantités, filtres, activités personnalisées, graphique des étoiles
 npm run test:e2e-lot2     # catalogue d'idées de recettes, Miam composé, courses regroupées
+npm run test:e2e-lot5     # autocomplétion des courses et historique partagé (deux téléphones)
 ```
 
 ## Organisation du code
@@ -124,6 +125,7 @@ families/{id}/menu/{id}              → recette au menu d'une semaine + ce qu'e
 families/{id}/agenda/{id}            → élément placé dans un créneau (repas, sport, étirements, tâche)
 families/{id}/shopping/{article}     → un document par article : les quantités s'additionnent de façon atomique
 families/{id}/meta/backup            → date, auteur et nombre de notes de la dernière sauvegarde Dropbox
+families/{id}/meta/historique        → articles ajoutés à la main (nombre de fois, dernière fois), pour les suggestions
 ```
 
 ## Pistes pour la suite

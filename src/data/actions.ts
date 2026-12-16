@@ -296,6 +296,12 @@ export function addManualItem(ctx: ShopCtx, text: string, aisleMemory?: Record<s
   if (!ing) return null;
   const batch = writeBatch(db);
   addToShopping(batch, ctx, aggregateIngredients([ing]), null);
+  // Historique partagé de la famille : sert aux suggestions et aux « souvent achetés ».
+  batch.set(
+    doc(db, 'families', ctx.fid, 'meta', 'historique'),
+    { items: { [normalizeName(ing.name)]: { name: ing.name, n: increment(1), last: Date.now() } } },
+    { merge: true },
+  );
   run(batch.commit());
   return ing;
 }

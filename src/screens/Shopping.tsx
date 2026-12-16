@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
 import { addManualItem, deleteItems, setItemChecked, updateItem } from '../data/actions';
 import { useFamily } from '../data/store';
+import { db } from '../firebase';
+import { frequentItems, suggestItems, type HistoryEntry } from '../lib/suggest';
 import { useLastShoppingChange, when } from './Sync';
 import { AISLES, normalizeName } from '../lib/ingredients';
 import type { ShoppingItem } from '../lib/types';
-import { CheckIcon, DotsIcon } from '../ui/Icons';
+import { CheckIcon, DotsIcon, PlusIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
 
 
@@ -18,10 +21,22 @@ function LastChange() {
   );
 }
 
+/** Historique partagé des ajouts à la main (pour les suggestions). */
+function useShoppingHistory(fid: string): Record<string, HistoryEntry> {
+  const [history, setHistory] = useState<Record<string, HistoryEntry>>({});
+  useEffect(
+    () => onSnapshot(doc(db, 'families', fid, 'meta', 'historique'), (snap) => setHistory((snap.data()?.items as Record<string, HistoryEntry>) ?? {})),
+    [fid],
+  );
+  return history;
+}
+
 export function ShoppingScreen() {
-  const { items, shop, fid, user, family } = useFamily();
+  const { items, shop, fid, user, family, recipes } = useFamily();
   const toast = useToast();
   const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
+  const history = useShoppingHistory(fid);
   const [editing, setEditing] = useState<Row | null>(null);
 
   // Sans quantités, un même produit (« Riz » en grammes et « Riz » sans quantité) ne fait qu'une ligne.
@@ -43,6 +58,24 @@ export function ShoppingScreen() {
   const checked = rows.filter((r) => r.checked);
   const toBuy = rows.length - checked.length;
 
+  // Suggestions : pendant la saisie, ou articles fréquents quand le champ est vide.
+  const onList = useMemo(() => new Set(rows.filter((r) => !r.checked).map((r) => r.key)), [rows]);
+  const recipeNames = useMemo(() => [...new Set(recipes.flatMap((r) => r.ingredients.map((i) => i.name)))], [recipes]);
+  const typing = text.trim().length > 0;
+  const suggestions = typing
+    ? suggestItems(text, { history, extra: recipeNames, exclude: onList, limit: 6 })
+    : focused
+      ? frequentItems(history, onList, 8)
+      : [];
+
+  const add = (value: string) => {
+    const ing = addManualItem(shop, value, family.aisleMemory);
+    if (ing) {
+      toast(`${ing.name} ajouté · ${ing.aisle}`);
+      setText('');
+    }
+  };
+
   return (
     <div className="stack">
       <LastChange />
@@ -50,21 +83,51 @@ export function ShoppingScreen() {
         className="row"
         onSubmit={(e) => {
           e.preventDefault();
-          const ing = addManualItem(shop, text, family.aisleMemory);
-          if (ing) {
-            toast(`${ing.name} ajouté · ${ing.aisle}`);
-            setText('');
-          }
+          add(text);
         }}
       >
         <label className="sr-only" htmlFor="new-item">
           Ajouter un article
         </label>
-        <input id="new-item" className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex. lait, pain, œufs" enterKeyHint="done" autoComplete="off" />
+        <input
+          id="new-item"
+          className="input grow"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder="Ex. lait, pain, œufs"
+          enterKeyHint="done"
+          autoComplete="off"
+          aria-describedby="suggestions-status"
+        />
         <button className="btn btn-primary" type="submit" disabled={!text.trim()}>
           Ajouter
         </button>
       </form>
+      <span id="suggestions-status" className="sr-only" aria-live="polite">
+        {suggestions.length ? `${suggestions.length} suggestion${suggestions.length > 1 ? 's' : ''} sous le champ` : ''}
+      </span>
+      {suggestions.length > 0 && (
+        <div className="suggestions">
+          {!typing && <span className="filter-label">Souvent achetés</span>}
+          <div className="chips wrap" role="group" aria-label={typing ? 'Suggestions' : 'Souvent achetés'}>
+            {suggestions.map((sg) => (
+              <button
+                key={sg.name}
+                type="button"
+                className={`chip suggest-chip${sg.known ? ' known' : ''}`}
+                // Garde le clavier ouvert pour enchaîner les ajouts.
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => add(sg.name)}
+              >
+                <PlusIcon size={14} />
+                {sg.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="empty">

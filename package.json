@@ -17,7 +17,8 @@
     "test:e2e-backup": "node scripts/e2e-backup.cjs",
     "test:e2e-v12": "node scripts/e2e-v12.cjs",
     "test:e2e-lot1": "node scripts/e2e-lot1.cjs",
-    "test:e2e-lot2": "node scripts/e2e-lot2.cjs"
+    "test:e2e-lot2": "node scripts/e2e-lot2.cjs",
+    "test:e2e-lot5": "node scripts/e2e-lot5.cjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

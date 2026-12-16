@@ -1,3 +1,4 @@
+import { GROCERIES } from './groceries';
 import type { Ingredient, Unit } from './types';
 
 export const AISLES = [
@@ -318,9 +319,22 @@ const AISLE_INDEX: Array<[string, string]> = Object.entries(AISLE_WORDS).flatMap
  * puis le plus long (« lait de coco » → Épicerie, « sauce tomate » → Épicerie).
  * Les choix déjà faits par la famille (aisleMemory) sont prioritaires.
  */
+let CORPUS: Map<string, string> | null = null;
+
+/** Rayon d'un produit courant connu tel quel (« Lardons », « Papier toilette »…). */
+function corpusAisle(n: string): string | undefined {
+  if (!CORPUS) {
+    CORPUS = new Map();
+    for (const [aisle, names] of Object.entries(GROCERIES)) for (const name of names) CORPUS.set(normalizeName(name), aisle);
+  }
+  return CORPUS.get(n);
+}
+
 export function guessAisle(name: string, aisleMemory?: Record<string, string>): string {
   const n = normalizeName(name);
   if (aisleMemory?.[n]) return aisleMemory[n];
+  const known = corpusAisle(n);
+  if (known) return known;
   const padded = ` ${n} `;
   let best: { pos: number; len: number; aisle: string } | null = null;
   for (const [kw, aisle] of AISLE_INDEX) {

@@ -1499,6 +1499,28 @@ input[type='radio'] {
   margin-left: 2px;
 }
 
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -4px;
+  animation: screen-in 0.18s var(--ease-out);
+}
+
+.suggest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px 0 10px;
+  font-size: 14.5px;
+}
+
+.suggest-chip.known {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
 .filter-head {
   display: flex;
   align-items: center;
