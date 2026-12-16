@@ -87,12 +87,14 @@ const expect = (c, m) => {
 
   // 3. Activités personnalisées
   await tab('Activités').click();
-  const manager = page.locator('.card', { hasText: 'Vos activités' });
+  const manager = page.locator('.card', { has: page.getByLabel('Activité', { exact: true }) });
+  const pick = (label) => manager.getByLabel('Activité', { exact: true }).selectOption({ label });
   await manager.getByLabel('Nom de l’activité').fill('Piscine');
   await manager.getByRole('radio', { name: 'Couleur 1' }).click();
   await manager.getByRole('button', { name: 'Créer l’activité' }).click();
-  await manager.locator('.agenda-row', { hasText: 'Piscine' }).waitFor();
-  log('Onglet Activités : « Piscine » créée dans « Vos activités »');
+  await manager.getByRole('button', { name: 'Supprimer cette activité' }).waitFor();
+  expect((await manager.getByLabel('Nom de l’activité').inputValue()) === 'Piscine', 'Piscine sélectionnée après création');
+  log('Gérer les activités : « Piscine » créée, puis sélectionnée dans la liste déroulante');
 
   await tab('Semaine').click();
   await page.getByRole('button', { name: /^Mercredi \d+ \S+, après-midi/ }).click();
@@ -111,15 +113,33 @@ const expect = (c, m) => {
   log('Semaine : Piscine pour Papa (avec commentaire), et « Jardinage » créée directement depuis un créneau');
 
   await tab('Activités').click();
-  await manager.getByRole('button', { name: 'Modifier Piscine' }).click();
-  await manager.getByLabel('Nom de l’activité').first().fill('Piscine municipale');
+  await pick('Piscine');
+  await manager.getByLabel('Nom de l’activité').fill('Piscine municipale');
   await manager.getByRole('button', { name: 'Enregistrer' }).click();
-  await page.locator('.menu-row', { hasText: 'Piscine municipale · Papa' }).waitFor();
-  await manager.getByRole('button', { name: 'Supprimer Jardinage' }).click();
-  await manager.getByRole('button', { name: 'Confirmer' }).click();
-  await manager.locator('.agenda-row', { hasText: 'Jardinage' }).waitFor({ state: 'detached' });
-  await page.locator('.menu-row', { hasText: 'Jardinage' }).waitFor();
-  log('Renommage répercuté dans le programme ; suppression d’un type sans perdre l’activité déjà prévue');
+  await pick('Jardinage');
+  await manager.getByRole('button', { name: 'Supprimer cette activité' }).click();
+  await manager.getByRole('button', { name: 'Confirmer la suppression' }).click();
+  await manager.locator('option', { hasText: 'Jardinage' }).waitFor({ state: 'detached' });
+  await pick('Balade');
+  await manager.getByRole('button', { name: 'Supprimer cette activité' }).click();
+  await manager.getByRole('button', { name: 'Confirmer la suppression' }).click();
+  await manager.locator('option', { hasText: 'Balade (supprimée)' }).waitFor({ state: 'attached' });
+  await pick('Date ❤️');
+  await manager.getByLabel('Nom de l’activité').fill('Soirée à deux');
+  await manager.getByRole('button', { name: 'Enregistrer' }).click();
+  await tab('Semaine').click();
+  await page.getByRole('button', { name: /^Mercredi \d+ \S+, après-midi : Piscine municipale · Papa/ }).waitFor();
+  await page.getByRole('button', { name: /^Samedi \d+ \S+, matin : Jardinage/ }).waitFor();
+  await page.getByRole('button', { name: /^Vendredi \d+ \S+, soir/ }).click();
+  const radios = await dialog().getByRole('radio').allInnerTexts();
+  expect(!radios.includes('Balade'), `Balade supprimée des choix (${radios})`);
+  await dialog().getByRole('radio', { name: 'Soirée à deux' }).waitFor();
+  await page.getByRole('button', { name: 'Fermer' }).click();
+  await tab('Activités').click();
+  await pick('Balade (supprimée)');
+  await manager.getByRole('button', { name: 'Rétablir cette activité' }).click();
+  await manager.locator('option', { hasText: 'Balade (supprimée)' }).waitFor({ state: 'detached' });
+  log('Liste déroulante : renommer (Piscine municipale, Date → Soirée à deux), supprimer Jardinage et Balade, rétablir Balade ; les activités déjà prévues restent');
 
   // 4. Graphique des étoiles : séances faites sur plusieurs semaines
   const addSport = async (cellRe, done) => {

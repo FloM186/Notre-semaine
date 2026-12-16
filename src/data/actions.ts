@@ -18,6 +18,7 @@ import { db } from '../firebase';
 import { aggregateIngredients, normalizeName, parseIngredient, type AggregatedIngredient } from '../lib/ingredients';
 import { MEMBER_COLORS, seedRecipes } from '../lib/seed';
 import type {
+  ActivityOverride,
   ActivityType,
   AgendaItem,
   Contribution,
@@ -93,7 +94,7 @@ export function normalizeCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-const DEFAULT_QUOTAS: Quotas = { sport: 2, stretch: 1 };
+const DEFAULT_QUOTAS: Quotas = { sport: 2, stretch: 1, date: 1 };
 
 export async function createFamily(user: User, familyName: string, myName: string, withSamples: boolean) {
   const ref = doc(collection(db, 'families'));
@@ -148,7 +149,7 @@ export function saveMember(fid: string, member: Member) {
 }
 
 export function addChildProfile(fid: string, name: string, color: string) {
-  const member: Member = { id: newId(), name, color, uid: null, quotas: { sport: 0, stretch: 0 } };
+  const member: Member = { id: newId(), name, color, uid: null, quotas: { sport: 0, stretch: 0, date: 0 } };
   saveMember(fid, member);
 }
 
@@ -160,6 +161,11 @@ export function removeProfile(fid: string, memberId: string) {
 
 export function saveActivityType(fid: string, type: ActivityType) {
   run(updateDoc(familyRef(fid), new FieldPath('activityTypes', type.id), type));
+}
+
+/** Renomme, recolore ou masque une activité de base (« Date », « Balade »…). */
+export function saveActivityOverride(fid: string, kind: string, override: ActivityOverride | null) {
+  run(updateDoc(familyRef(fid), new FieldPath('activityOverrides', kind), override ?? deleteField()));
 }
 
 export function deleteActivityType(fid: string, id: string) {

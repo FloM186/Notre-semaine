@@ -1,28 +1,20 @@
 import { useMemo, useState } from 'react';
 import { addManualItem, deleteItems, setItemChecked, updateItem } from '../data/actions';
 import { useFamily } from '../data/store';
+import { useLastShoppingChange, when } from './Sync';
 import { AISLES, normalizeName } from '../lib/ingredients';
 import type { ShoppingItem } from '../lib/types';
 import { CheckIcon, DotsIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, useToast } from '../ui/kit';
 
 
-export function SyncStatus() {
-  const { shopSync, members, me } = useFamily();
-  const others = members.filter((m) => m.uid && m.id !== me.id).map((m) => m.name);
-  const text =
-    shopSync === 'offline'
-      ? 'Hors connexion · vos changements partiront au retour du réseau'
-      : shopSync === 'pending'
-        ? 'Envoi en cours…'
-        : others.length
-          ? `Liste partagée avec ${others.join(', ')} · à jour`
-          : 'Liste à jour · invitez votre famille depuis le menu Famille';
+function LastChange() {
+  const last = useLastShoppingChange();
+  if (!last) return null;
   return (
-    <div className="sync" role="status">
-      <span className={`sync-dot${shopSync === 'ok' ? '' : ` ${shopSync}`}`} aria-hidden="true" />
-      {text}
-    </div>
+    <p className="hint" style={{ fontWeight: 700 }}>
+      Dernière modification : {when(last.at)}, par {last.who}
+    </p>
   );
 }
 
@@ -53,7 +45,7 @@ export function ShoppingScreen() {
 
   return (
     <div className="stack">
-      <SyncStatus />
+      <LastChange />
       <form
         className="row"
         onSubmit={(e) => {
@@ -177,7 +169,6 @@ function ItemSheet({ row, onClose }: { row: Row; onClose: () => void }) {
           ))}
         </select>
       </label>
-      <p className="hint">Le rayon choisi sera retenu pour les prochaines fois.</p>
       <button
         className="btn btn-primary btn-block"
         onClick={() => {

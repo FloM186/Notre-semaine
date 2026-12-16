@@ -136,7 +136,7 @@ const expect = (c, m) => {
   expect((await page.getByRole('dialog').getByRole('radio', { name: 'Tout le monde' }).getAttribute('aria-checked')) === 'true', 'date pour tout le monde par défaut');
   await page.getByRole('dialog').getByLabel('Commentaire (facultatif)').fill('Ciné puis resto');
   await shot('21-activite');
-  await page.getByRole('dialog').getByRole('button', { name: 'Ajouter « Date »' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ajouter « Date ❤️ »' }).click();
   await page.getByRole('button', { name: /^Samedi \d+ \S+, soir : Date/ }).waitFor();
   await page.getByRole('button', { name: /^Dimanche \d+ \S+, matin/ }).click();
   await page.getByRole('dialog').getByRole('radio', { name: 'Batch cooking' }).click();
@@ -152,7 +152,9 @@ const expect = (c, m) => {
   // 7. Modifier un commentaire
   await page.getByRole('button', { name: /^Samedi \d+ \S+, soir : Date/ }).click();
   await page.getByRole('dialog').getByText('Ciné puis resto').waitFor();
-  await page.getByRole('dialog').getByRole('button', { name: 'Commentaire de Date' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Commentaire de Date ❤️' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'À faire' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fait' }).waitFor();
   await page.getByRole('dialog').getByLabel('Commentaire', { exact: true }).fill('Resto italien');
   await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
   await page.getByRole('dialog').getByText('Resto italien').waitFor();
@@ -182,12 +184,13 @@ const expect = (c, m) => {
   // 9. Onglet Activités
   await tab('Activités').click();
   await page.getByRole('heading', { name: 'Activités', level: 1 }).waitFor();
-  await page.getByText('Au programme cette semaine (3)').waitFor();
-  const dateRow = page.locator('.menu-row', { hasText: 'Resto italien' });
-  await dateRow.getByRole('button', { name: 'À faire' }).click();
-  await dateRow.getByRole('button', { name: 'Fait' }).waitFor();
+  const papa = page.locator('.card', { hasText: 'Papa' }).first();
+  await papa.getByText('Date ❤️').waitFor();
+  expect((await papa.locator('.progress-head', { hasText: 'Date' }).innerText()).includes('1 / 1'), 'date fait compté pour Papa');
+  await papa.getByRole('img', { name: '1 étoile sur 4' }).waitFor();
+  expect((await page.getByText('Au programme').count()) === 0, 'plus de liste « Au programme »');
   await shot('23-activites');
-  log('Onglet Activités : défis sport + liste « Au programme » (date, balade, batch cooking) à cocher');
+  log('Onglet Activités épuré : le date « fait » pour tout le monde rapporte une étoile à Papa (1 / 4)');
 
   // 10. Retirer du menu depuis le bandeau
   await tab('Semaine').click();

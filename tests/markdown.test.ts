@@ -114,8 +114,9 @@ describe('buildBackup', () => {
     expect(w).toContain('- Miam composé : Riz · Brocolis · Crevettes');
     expect(w).toContain('### Lundi 7 décembre\n\n- [x] Matin : Sport · Papa\n- [ ] Soir : Ménage');
     expect(w).toContain('### Mardi 8 décembre\n\n- Soir : [[Curry de pois chiches]]');
-    expect(w).toContain('- Papa : ★☆☆ (1/3) · sport 1/2, étirements 0/1');
-    expect(w).toContain('### Samedi 12 décembre\n\n- [ ] Soir : Date — Ciné puis resto');
+    expect(w).toContain('## Objectifs de la semaine');
+    expect(w).toContain('- Papa : ★☆☆☆ (1/4) · sport 1/2, étirements 0/1, dates 0/1');
+    expect(w).toContain('### Samedi 12 décembre\n\n- [ ] Soir : Date ❤️ — Ciné puis resto');
     expect(w).toContain('### Dimanche 13 décembre\n\n- [ ] Matin : Piscine · Papa\n- [x] Après-midi : Activité famille\n- [ ] Soir : Bowling');
   });
 

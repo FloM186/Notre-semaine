@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { collection, doc, onSnapshot, query, where, type SnapshotMetadata } from 'firebase/firestore';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { auth, db } from '../firebase';
 import type { AgendaItem, Family, Member, MenuEntry, Recipe, ShoppingItem } from '../lib/types';
 import { weekIdOf } from '../lib/week';
@@ -49,6 +49,8 @@ export interface FamilyData {
   recipesById: Map<string, Recipe>;
   items: ShoppingItem[];
   shopSync: SyncState;
+  /** État de la synchronisation et heure du dernier échange confirmé par le serveur. */
+  sync: { state: SyncState; at: Date | null };
   week: string;
   setWeek: (w: string) => void;
   menu: MenuEntry[];
@@ -99,16 +101,27 @@ export function FamilyProvider({
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [pending, setPending] = useState(false);
+  const [syncAt, setSyncAt] = useState<Date | null>(null);
   const [week, setWeek] = useState(() => weekIdOf(new Date()));
   const [menu, setMenu] = useState<MenuEntry[]>([]);
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
   const online = useOnline();
 
+  // Chaque abonnement signale s'il a des envois en attente et s'il vient d'être confirmé par le serveur.
+  const pendingBy = useRef<Record<string, boolean>>({});
+  const track = useCallback((name: string, meta: SnapshotMetadata) => {
+    pendingBy.current[name] = meta.hasPendingWrites;
+    setPending(Object.values(pendingBy.current).some(Boolean));
+    if (!meta.fromCache && !meta.hasPendingWrites) setSyncAt(new Date());
+  }, []);
+
   useEffect(
     () =>
       onSnapshot(
         doc(db, 'families', fid),
+        { includeMetadataChanges: true },
         (snap) => {
+          track('family', snap.metadata);
           if (!snap.exists()) {
             if (!snap.metadata.fromCache) setStatus('denied');
             return;
@@ -118,42 +131,46 @@ export function FamilyProvider({
         },
         () => setStatus('denied'),
       ),
-    [fid],
+    [fid, track],
   );
 
   useEffect(
     () =>
-      onSnapshot(collection(db, 'families', fid, 'recipes'), (snap) => {
+      onSnapshot(collection(db, 'families', fid, 'recipes'), { includeMetadataChanges: true }, (snap) => {
+        track('recipes', snap.metadata);
         const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Recipe, 'id'>) }));
         list.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
         setRecipes(list);
       }),
-    [fid],
+    [fid, track],
   );
 
   useEffect(
     () =>
       onSnapshot(collection(db, 'families', fid, 'shopping'), { includeMetadataChanges: true }, (snap) => {
-        setItems(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ShoppingItem, 'id'>) })));
-        setPending(snap.metadata.hasPendingWrites);
+        track('shopping', snap.metadata);
+        // Heure estimée tout de suite pour une modification locale pas encore confirmée.
+        setItems(snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<ShoppingItem, 'id'>) })));
       }),
-    [fid],
+    [fid, track],
   );
 
   useEffect(
     () =>
-      onSnapshot(query(collection(db, 'families', fid, 'menu'), where('week', '==', week)), (snap) => {
+      onSnapshot(query(collection(db, 'families', fid, 'menu'), where('week', '==', week)), { includeMetadataChanges: true }, (snap) => {
+        track('menu', snap.metadata);
         setMenu(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<MenuEntry, 'id'>) })));
       }),
-    [fid, week],
+    [fid, week, track],
   );
 
   useEffect(
     () =>
-      onSnapshot(query(collection(db, 'families', fid, 'agenda'), where('week', '==', week)), (snap) => {
+      onSnapshot(query(collection(db, 'families', fid, 'agenda'), where('week', '==', week)), { includeMetadataChanges: true }, (snap) => {
+        track('agenda', snap.metadata);
         setAgenda(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AgendaItem, 'id'>) })));
       }),
-    [fid, week],
+    [fid, week, track],
   );
 
   // Ménage : un article dont plus aucune recette ni ajout manuel n'a besoin disparaît.
@@ -191,13 +208,14 @@ export function FamilyProvider({
       recipesById: new Map(recipes.map((r) => [r.id, r])),
       items: visible,
       shopSync: !online ? 'offline' : pending ? 'pending' : 'ok',
+      sync: { state: !online ? 'offline' : pending ? 'pending' : 'ok', at: syncAt },
       week,
       setWeek,
       menu,
       agenda,
       shop: { fid, uid: user.uid, itemsById },
     };
-  }, [family, user, fid, recipes, items, pending, online, week, menu, agenda]);
+  }, [family, user, fid, recipes, items, pending, syncAt, online, week, menu, agenda]);
 
   if (status === 'denied') return <>{denied}</>;
   if (!value) return <>{fallback}</>;

@@ -58,6 +58,16 @@ export interface Recipe {
 export interface Quotas {
   sport: number;
   stretch: number;
+  /** Absent sur les anciens profils : 1 pour un compte, 0 pour un enfant. */
+  date?: number;
+}
+
+/** Réglages d'une activité de base (« Date », « Balade »…) : nom, couleur, masquée. */
+export interface ActivityOverride {
+  label?: string;
+  /** Index dans CUSTOM_COLORS ; absent = couleur d'origine. */
+  color?: number;
+  hidden?: boolean;
 }
 
 export interface Member {
@@ -77,6 +87,7 @@ export interface Family {
   members: Record<string, Member>;
   aisleMemory?: Record<string, string>;
   activityTypes?: Record<string, ActivityType>;
+  activityOverrides?: Record<string, ActivityOverride>;
 }
 
 export interface ShoppingItem {
@@ -91,6 +102,9 @@ export interface ShoppingItem {
   checked: boolean;
   sources: string[];
   gen?: string | null;
+  /** Dernière modification (Timestamp Firestore) et son auteur. */
+  updatedAt?: { toDate: () => Date } | null;
+  updatedBy?: string;
 }
 
 /** Contribution d'une entrée de menu à la liste de courses, pour pouvoir l'annuler exactement. */

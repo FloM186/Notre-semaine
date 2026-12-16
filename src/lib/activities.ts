@@ -1,4 +1,4 @@
-import type { ActivityKind, ActivityType, AgendaItem, Frequency, Recipe } from './types';
+import type { ActivityKind, ActivityOverride, ActivityType, AgendaItem, Frequency, Recipe } from './types';
 
 export interface ActivityDef {
   kind: ActivityKind;
@@ -11,12 +11,14 @@ export interface ActivityDef {
   needsMember: boolean;
   /** Identifiant d'un type personnalisé. */
   activityId?: string;
+  /** Activité de base masquée par la famille. */
+  hidden?: boolean;
 }
 
 export const ACTIVITIES: ActivityDef[] = [
   { kind: 'sport', label: 'Sport', soft: '#d3e1ee', strong: '#3f6f9e', needsMember: true },
   { kind: 'stretch', label: 'Étirements', soft: '#e6dcee', strong: '#7a5a9c', needsMember: true },
-  { kind: 'date', label: 'Date', soft: '#f2d3d6', strong: '#a84a5c', needsMember: false },
+  { kind: 'date', label: 'Date ❤️', soft: '#f2d3d6', strong: '#a84a5c', needsMember: false },
   { kind: 'walk', label: 'Balade', soft: '#d7e5d3', strong: '#4f7d4b', needsMember: false },
   { kind: 'family', label: 'Activité famille', soft: '#f3dcc2', strong: '#a5622c', needsMember: false },
   { kind: 'batch', label: 'Batch cooking', soft: '#efe2b5', strong: '#86691a', needsMember: false },
@@ -35,38 +37,50 @@ export const CUSTOM_COLORS: Array<{ soft: string; strong: string }> = [
 
 const BY_KIND = new Map(ACTIVITIES.map((a) => [a.kind, a]));
 
-export type ActivityTypes = Record<string, ActivityType> | undefined;
+/** Réglages d'activités de la famille (le document famille convient tel quel). */
+export type ActivityConfig =
+  | { activityTypes?: Record<string, ActivityType>; activityOverrides?: Record<string, ActivityOverride> }
+  | undefined;
 
 export function customDef(t: ActivityType): ActivityDef {
   const c = CUSTOM_COLORS[t.color % CUSTOM_COLORS.length] ?? CUSTOM_COLORS[0];
   return { kind: 'custom', label: t.label, soft: c.soft, strong: c.strong, needsMember: false, activityId: t.id };
 }
 
-/** Toutes les activités proposées dans un créneau : celles de base, puis celles de la famille. */
-export function allActivities(types: ActivityTypes): ActivityDef[] {
-  const custom = Object.values(types ?? {})
+/** Activité de base avec le nom, la couleur et l'état choisis par la famille. */
+export function builtinDef(base: ActivityDef, o?: ActivityOverride): ActivityDef {
+  if (!o) return base;
+  const c = o.color !== undefined ? CUSTOM_COLORS[o.color % CUSTOM_COLORS.length] : undefined;
+  return { ...base, label: o.label?.trim() || base.label, soft: c?.soft ?? base.soft, strong: c?.strong ?? base.strong, hidden: Boolean(o.hidden) };
+}
+
+/** Activités proposées dans un créneau : celles de base, puis celles de la famille. */
+export function allActivities(cfg: ActivityConfig, includeHidden = false): ActivityDef[] {
+  const builtins = ACTIVITIES.map((a) => builtinDef(a, cfg?.activityOverrides?.[a.kind])).filter((a) => includeHidden || !a.hidden);
+  const custom = Object.values(cfg?.activityTypes ?? {})
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
     .map(customDef);
-  return [...ACTIVITIES, ...custom];
+  return [...builtins, ...custom];
 }
 
 /** Définition d'un élément d'agenda (couleurs, libellé de base), activités personnalisées comprises. */
-export function activityDef(kind: string, types?: ActivityTypes, item?: Pick<AgendaItem, 'activityId' | 'label'>): ActivityDef | undefined {
+export function activityDef(kind: string, cfg?: ActivityConfig, item?: Pick<AgendaItem, 'activityId' | 'label'>): ActivityDef | undefined {
   if (kind === 'custom') {
-    const t = item?.activityId ? types?.[item.activityId] : undefined;
+    const t = item?.activityId ? cfg?.activityTypes?.[item.activityId] : undefined;
     if (t) return customDef(t);
-    return { kind: 'custom', label: item?.label ?? 'Activité', soft: '#ecebe6', strong: '#6b726e', needsMember: false };
+    return { kind: 'custom', label: item?.label ?? 'Activité', soft: '#ece4da', strong: '#6f635b', needsMember: false };
   }
-  return BY_KIND.get(kind as ActivityKind);
+  const base = BY_KIND.get(kind as ActivityKind);
+  return base ? builtinDef(base, cfg?.activityOverrides?.[kind]) : undefined;
 }
 
 /** Libellé court d'un élément d'agenda hors repas : « Sport · Papa », « Balade », « Dentiste · Maman ». */
 export function activityLabel(
   item: Pick<AgendaItem, 'kind' | 'text' | 'activityId' | 'label'>,
   who?: string,
-  types?: ActivityTypes,
+  cfg?: ActivityConfig,
 ): string {
-  const base = item.kind === 'task' ? item.text || 'Tâche' : activityDef(item.kind, types, item)?.label ?? 'Activité';
+  const base = item.kind === 'task' ? item.text || 'Tâche' : activityDef(item.kind, cfg, item)?.label ?? 'Activité';
   return who ? `${base} · ${who}` : base;
 }
 

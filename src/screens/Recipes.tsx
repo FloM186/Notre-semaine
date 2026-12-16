@@ -86,7 +86,7 @@ function orderUpdates(list: Recipe[]) {
 /* ------------------------------------------------------------------ */
 
 export function RecipesScreen() {
-  const { recipes, menu, week, fid } = useFamily();
+  const { recipes, menu, fid } = useFamily();
   const addToWeek = useAddToWeek();
   const toast = useToast();
   const [query, setQuery] = useState('');
@@ -159,7 +159,13 @@ export function RecipesScreen() {
       </label>
 
       <div className="filter-row">
-        <span className="filter-label">Fréquence</span>
+        <div className="filter-head">
+          <span className="filter-label">Fréquence</span>
+          <button className="btn btn-small" onClick={() => setEditing('new')}>
+            <PlusIcon size={16} />
+            Nouvelle recette
+          </button>
+        </div>
         <div className="chips" role="group" aria-label="Filtrer par fréquence">
           <button className="chip" aria-pressed={freq === null} onClick={() => setFreq(null)}>
             Toutes
@@ -227,10 +233,6 @@ export function RecipesScreen() {
         </div>
       )}
 
-      <p className="hint">
-        Touchez une recette pour l’ajouter au menu de la semaine {weekNumber(week)}.{' '}
-        {canReorder ? 'Appui long pour la déplacer.' : 'Videz la recherche et les filtres pour réorganiser.'}
-      </p>
 
       <DndContext
         sensors={sensors}
@@ -269,18 +271,12 @@ export function RecipesScreen() {
 
       {recipes.length > 0 && filtered.length === 0 && <p className="hint">Aucune recette ne correspond.</p>}
 
-      <div className="row">
-        <button className="tile-new grow" onClick={() => setEditing('new')}>
-          <PlusIcon size={28} />
-          Nouvelle recette
+      {missing.length > 0 && (
+        <button className="tile-new" onClick={() => setCatalogOpen(true)}>
+          <BulbIcon size={26} />
+          Idées de recettes ({missing.length})
         </button>
-        {missing.length > 0 && (
-          <button className="tile-new grow" onClick={() => setCatalogOpen(true)}>
-            <BulbIcon size={26} />
-            Idées de recettes ({missing.length})
-          </button>
-        )}
-      </div>
+      )}
 
       {open && (
         <RecipeSheet

@@ -109,7 +109,7 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   await ctxB.setOffline(true);
   await b.getByRole('button', { name: 'Lait', exact: true }).click();
   await b.locator('.item.checked', { hasText: /^Lait(?! de)/ }).waitFor();
-  await b.getByText('Hors connexion').waitFor();
+  await b.locator('.sync-badge', { hasText: 'Hors ligne' }).waitFor();
   await shot(b, '04-courses-hors-ligne');
   await a.waitForTimeout(1500);
   expect((await a.locator('.item.checked', { hasText: /^Lait(?! de)/ }).count()) === 0, 'pas encore reçu chez Papa');
@@ -135,14 +135,15 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   // 10. Maman voit l'agenda et les étoiles
   await tab(b, 'Semaine').click();
   await b.getByRole('button', { name: /^Mardi \d+ \S+, soir : Pâtes bolognaise/ }).waitFor({ timeout: 10000 });
-  await b.getByRole('button', { name: '1 étoiles sur 6 cette semaine' }).waitFor({ timeout: 10000 });
-  log('Maman voit la bolognaise mardi soir et 1 étoile sur 6');
+  await b.getByRole('button', { name: '1 étoiles sur 8 cette semaine' }).waitFor({ timeout: 10000 });
+  log('Maman voit la bolognaise mardi soir et 1 étoile sur 8');
 
   // 11. Écran sport
   await tab(a, 'Activités').click();
-  await a.getByText('Défi famille : 1 / 6 étoiles').waitFor();
+  await a.getByRole('img', { name: '1 étoile sur 4' }).waitFor();
+  await a.locator('.sync-badge', { hasText: 'À jour' }).waitFor();
   await shot(a, '07-sport');
-  log('Onglet Activités : 1 / 6 étoiles');
+  log('Onglet Activités : Papa 1 étoile sur 4 (sport, étirements, date) ; indicateur « À jour »');
 
   // 12. Papa retire le curry : ses ingrédients non achetés disparaissent
   await tab(a, 'Semaine').click();

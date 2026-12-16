@@ -2,7 +2,13 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFamily } from '../data/store';
 import { db } from '../firebase';
-import { memberProgress } from '../lib/stars';
+import { memberProgress, quotasOf } from '../lib/stars';
+import type { Member } from '../lib/types';
+
+const quotaTotal = (m: Member) => {
+  const q = quotasOf(m);
+  return q.sport + q.stretch + q.date;
+};
 import type { AgendaItem } from '../lib/types';
 import { shiftWeek, weekDays, weekIdOf, weekNumber } from '../lib/week';
 
@@ -59,7 +65,7 @@ export function StarsChart() {
     const byWeek = new Map<string, AgendaItem[]>();
     items.forEach((i) => byWeek.set(i.week, [...(byWeek.get(i.week) ?? []), i]));
     return members
-      .filter((m) => (m.quotas?.sport ?? 0) + (m.quotas?.stretch ?? 0) > 0)
+      .filter((m) => quotaTotal(m) > 0)
       .map((m) => ({
         id: m.id,
         name: m.name,
@@ -70,7 +76,7 @@ export function StarsChart() {
 
   if (!series.length) return null;
 
-  const maxY = Math.max(1, ...members.map((m) => (m.quotas?.sport ?? 0) + (m.quotas?.stretch ?? 0)));
+  const maxY = Math.max(1, ...members.map(quotaTotal));
   const iw = width - M.left - M.right;
   const ih = H - M.top - M.bottom;
   const x = (i: number) => M.left + (weekIds.length === 1 ? iw / 2 : (i / (weekIds.length - 1)) * iw);

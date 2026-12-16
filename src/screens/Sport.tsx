@@ -1,9 +1,7 @@
-import { setAgendaDone } from '../data/actions';
 import { useFamily } from '../data/store';
-import { activityDef, activityLabel } from '../lib/activities';
+import { activityDef } from '../lib/activities';
 import { familyProgress, type MemberProgress } from '../lib/stars';
-import { SLOTS, slotLabel, weekDays } from '../lib/week';
-import { CheckIcon, StarIcon } from '../ui/Icons';
+import { StarIcon } from '../ui/Icons';
 import { initials } from '../ui/kit';
 import { ActivityTypesManager } from './ActivityTypes';
 import { StarsChart } from './StarsChart';
@@ -15,10 +13,10 @@ function ProgressRow({ label, done, planned, quota, color }: { label: string; do
   return (
     <div>
       <div className="progress-head">
-        <span>{label} (faites)</span>
+        <span>{label}</span>
         <span>
           {done} / {quota}
-          {planned > 0 && <span className="sub"> · {planned} prévue{planned > 1 ? 's' : ''}</span>}
+          {planned > 0 && <span className="sub"> · {planned} prévu{planned > 1 ? 's' : ''}</span>}
         </span>
       </div>
       <div className="bar" aria-hidden="true">
@@ -30,7 +28,10 @@ function ProgressRow({ label, done, planned, quota, color }: { label: string; do
 }
 
 function MemberCard({ p }: { p: MemberProgress }) {
-  const { member } = p;
+  const { family } = useFamily();
+  const { member, quotas } = p;
+  const label = (kind: 'sport' | 'stretch' | 'date') => activityDef(kind, family)?.label ?? kind;
+  const color = (kind: 'sport' | 'stretch' | 'date') => activityDef(kind, family)?.strong ?? 'var(--muted)';
   return (
     <div className="card stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -40,87 +41,44 @@ function MemberCard({ p }: { p: MemberProgress }) {
           </span>
           <span style={{ fontSize: 18, fontWeight: 800 }}>{member.name}</span>
         </div>
-        <div className="row" style={{ gap: 2 }} role="img" aria-label={`${p.stars} étoile${p.stars > 1 ? 's' : ''} sur ${p.maxStars}`}>
+        <div className="row" style={{ gap: 2, flexWrap: 'wrap', justifyContent: 'flex-end' }} role="img" aria-label={`${p.stars} étoile${p.stars > 1 ? 's' : ''} sur ${p.maxStars}`}>
           {Array.from({ length: p.maxStars }, (_, k) => (
-            <StarIcon key={k} filled={k < p.stars} size={26} />
+            <StarIcon key={k} filled={k < p.stars} size={24} />
           ))}
         </div>
       </div>
-      <ProgressRow label="Sport" done={p.sportDone} planned={p.sportPlanned} quota={member.quotas.sport} color="var(--sport)" />
-      <ProgressRow label="Étirements" done={p.stretchDone} planned={p.stretchPlanned} quota={member.quotas.stretch} color="var(--stretch)" />
+      <ProgressRow label={label('sport')} done={p.sportDone} planned={p.sportPlanned} quota={quotas.sport} color={color('sport')} />
+      <ProgressRow label={label('stretch')} done={p.stretchDone} planned={p.stretchPlanned} quota={quotas.stretch} color={color('stretch')} />
+      <ProgressRow label={label('date')} done={p.dateDone} planned={p.datePlanned} quota={quotas.date} color={color('date')} />
     </div>
   );
 }
 
-/** Onglet Activités : défis sport (étoiles) et tout ce qui est prévu dans la semaine hors repas. */
-export function SportScreen({ onGoWeek, onOpenFamily }: { onGoWeek: () => void; onOpenFamily: () => void }) {
-  const { members, agenda, week, fid, family } = useFamily();
-  const { people, stars, max } = familyProgress(members, agenda);
-  const slotIndex = (s: string) => SLOTS.findIndex((x) => x.id === s);
-  const activities = agenda
-    .filter((a) => a.kind !== 'meal')
-    .sort((a, b) => a.date.localeCompare(b.date) || slotIndex(a.slot) - slotIndex(b.slot));
-  const days = weekDays(week);
-  const left = max - stars;
+/** Onglet Activités : objectifs de la semaine par personne, courbes d'étoiles, gestion des activités. */
+export function SportScreen({ onOpenFamily }: { onOpenFamily: () => void }) {
+  const { members, agenda } = useFamily();
+  const { people } = familyProgress(members, agenda);
 
   return (
     <div className="stack">
-      <div className="section-title">Défis sport</div>
+      <h2 className="section-title">Objectifs de la semaine</h2>
       {people.length === 0 ? (
         <div className="card stack">
-          <span>Aucun objectif de sport n’est défini.</span>
+          <span>Aucun objectif n’est défini.</span>
           <button className="btn" onClick={onOpenFamily}>
             Régler les objectifs
           </button>
         </div>
       ) : (
         <>
-          <p className="hint">Chaque séance marquée « faite » rapporte une étoile, dans la limite de l’objectif de la semaine.</p>
           {people.map((p) => (
             <MemberCard key={p.member.id} p={p} />
           ))}
-          <div className="family-msg">
-            {left === 0
-              ? `Semaine parfaite : ${stars} étoiles sur ${max}. Bravo à tous !`
-              : `Défi famille : ${stars} / ${max} étoiles. Encore ${left} pour une semaine parfaite.`}
-          </div>
           <StarsChart />
         </>
       )}
 
-      <div className="section-title">Au programme cette semaine ({activities.length})</div>
-      {activities.length === 0 ? (
-        <p className="hint">Rien de prévu pour l’instant : sport, date, balade, activité en famille, batch cooking…</p>
-      ) : (
-        <div className="list-card">
-          {activities.map((s) => {
-            const d = days.find((x) => x.key === s.date);
-            const who = s.memberId ? family.members?.[s.memberId]?.name : undefined;
-            return (
-              <div className="menu-row" key={s.id}>
-                <span className="dot" style={{ background: activityDef(s.kind, family.activityTypes, s)?.strong ?? 'var(--muted)' }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 800 }}>{activityLabel(s, who, family.activityTypes)}</div>
-                  <div className="sub">
-                    {d ? `${d.long} ${d.dayOfMonth}` : s.date} · {slotLabel(s.slot).toLowerCase()}
-                    {s.note ? ` · ${s.note}` : ''}
-                  </div>
-                </div>
-                <button className="done-btn" aria-pressed={Boolean(s.done)} onClick={() => setAgendaDone(fid, s.id, !s.done)}>
-                  {s.done && <CheckIcon size={16} />}
-                  {s.done ? 'Fait' : 'À faire'}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <button className="btn btn-primary btn-block" onClick={onGoWeek}>
-        Placer une activité dans l’agenda
-      </button>
-
-      <div className="section-title">Gérer les activités</div>
+      <h2 className="section-title">Gérer les activités</h2>
       <ActivityTypesManager />
     </div>
   );

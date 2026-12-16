@@ -1,34 +1,49 @@
-import type { AgendaItem, Member } from './types';
+import type { AgendaItem, Member, Quotas } from './types';
 
 export interface MemberProgress {
   member: Member;
+  quotas: Required<Quotas>;
   sportDone: number;
   sportPlanned: number;
   stretchDone: number;
   stretchPlanned: number;
+  dateDone: number;
+  datePlanned: number;
   stars: number;
   maxStars: number;
 }
 
+/** Objectifs de la semaine ; les anciens profils n'ont pas d'objectif « date » : 1 pour un compte, 0 pour un enfant. */
+export function quotasOf(member: Member): Required<Quotas> {
+  const q = member.quotas ?? { sport: 0, stretch: 0 };
+  return { sport: q.sport ?? 0, stretch: q.stretch ?? 0, date: q.date ?? (member.uid ? 1 : 0) };
+}
+
 /**
- * Une étoile par séance faite, dans la limite du quota de la semaine.
+ * Une étoile par séance faite, dans la limite de l'objectif de la semaine.
  * Les séances seulement prévues ne comptent pas encore.
+ * Un date prévu pour « tout le monde » compte pour chacun.
  */
 export function memberProgress(member: Member, items: AgendaItem[]): MemberProgress {
-  const mine = items.filter((i) => i.memberId === member.id);
-  const count = (kind: 'sport' | 'stretch', done: boolean) =>
-    mine.filter((i) => i.kind === kind && Boolean(i.done) === done).length;
+  const q = quotasOf(member);
+  const count = (kind: 'sport' | 'stretch' | 'date', done: boolean) =>
+    items.filter(
+      (i) => i.kind === kind && Boolean(i.done) === done && (i.memberId === member.id || (kind === 'date' && !i.memberId)),
+    ).length;
   const sportDone = count('sport', true);
   const stretchDone = count('stretch', true);
-  const q = member.quotas ?? { sport: 0, stretch: 0 };
+  const dateDone = count('date', true);
   return {
     member,
+    quotas: q,
     sportDone,
     sportPlanned: count('sport', false),
     stretchDone,
     stretchPlanned: count('stretch', false),
-    stars: Math.min(sportDone, q.sport) + Math.min(stretchDone, q.stretch),
-    maxStars: q.sport + q.stretch,
+    dateDone,
+    datePlanned: count('date', false),
+    stars: Math.min(sportDone, q.sport) + Math.min(stretchDone, q.stretch) + Math.min(dateDone, q.date),
+    maxStars: q.sport + q.stretch + q.date,
   };
 }
 

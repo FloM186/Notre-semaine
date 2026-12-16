@@ -4,6 +4,7 @@ import { addChildProfile, removeProfile, renameFamily, saveMember } from '../dat
 import { useFamily } from '../data/store';
 import { auth } from '../firebase';
 import { MEMBER_COLORS } from '../lib/seed';
+import { quotasOf } from '../lib/stars';
 import type { Member } from '../lib/types';
 import { ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
@@ -176,6 +177,10 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span style={{ fontWeight: 700 }}>Étirements / semaine</span>
         <Stepper value={member.quotas?.stretch ?? 0} max={7} label={`Séances d’étirements de ${member.name}`} onChange={(v) => save({ quotas: { ...member.quotas, stretch: v } })} />
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontWeight: 700 }}>Dates / semaine</span>
+        <Stepper value={quotasOf(member).date} max={7} label={`Dates de ${member.name}`} onChange={(v) => save({ quotas: { ...quotasOf(member), date: v } })} />
       </div>
       {!member.uid && (
         <ConfirmButton label="Supprimer ce profil" confirmLabel="Confirmer la suppression" onConfirm={() => removeProfile(fid, member.id)} />

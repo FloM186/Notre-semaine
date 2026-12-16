@@ -3,7 +3,7 @@ import { RECIPE_COLORS } from './seed';
 import type { ComposeGroup, Frequency, Recipe } from './types';
 
 /** Change à chaque ajout de recettes au catalogue : le bandeau « nouvelles recettes » réapparaît. */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 /** Groupes par défaut du « Miam composé ». */
 export const DEFAULT_COMPOSE: ComposeGroup[] = [
@@ -11,6 +11,14 @@ export const DEFAULT_COMPOSE: ComposeGroup[] = [
   { id: 'legumes', label: 'Légumes', options: ['Épinards', 'Brocolis', 'Petits pois', 'Haricots verts', 'Asperges', 'Maïs', 'Courgettes'] },
   { id: 'proteines', label: 'Protéines', options: ['Crevettes', 'Jambon', 'Œufs', 'Thon', 'Poulet', 'Saumon fumé', 'Feta'] },
   { id: 'sauces', label: 'Sauces', options: ['Vinaigrette moutarde', 'Sauce soja-sésame', 'Pesto', 'Sauce yaourt-citron', 'Sauce teriyaki', 'Houmous'] },
+];
+
+/** Groupes du « Petit-déj composé ». */
+export const BREAKFAST_COMPOSE: ComposeGroup[] = [
+  { id: 'cereales', label: 'Céréales', options: ['Muesli', 'Flocons d’avoine', 'Granola', 'Corn flakes', 'Céréales au chocolat', 'Pain complet'] },
+  { id: 'viennoiseries', label: 'Viennoiseries', options: ['Croissants', 'Pains au chocolat', 'Brioche', 'Pains aux raisins', 'Chouquettes', 'Baguette'] },
+  { id: 'fruits', label: 'Fruits', options: ['Bananes', 'Pommes', 'Oranges', 'Clémentines', 'Kiwis', 'Fraises', 'Myrtilles'] },
+  { id: 'boissons', label: 'Boissons', options: ['Café', 'Thé', 'Jus d’orange', 'Lait', 'Chocolat en poudre', 'Smoothie'] },
 ];
 
 interface CatalogEntry {
@@ -31,6 +39,25 @@ const ENTRIES: CatalogEntry[] = [
     ingredients: '',
     compose: DEFAULT_COMPOSE,
     steps: ['Cuire le féculent choisi.', 'Poêler ou réchauffer les légumes.', 'Assembler dans les assiettes avec la protéine et la sauce.'],
+  },
+  {
+    name: 'Petits sandwichs bacon',
+    tags: ['Petit-déj'],
+    minutes: 15,
+    ingredients: '8 mini pains burger\n8 tranches bacon\n4 œufs\n8 tranches cheddar\n4 c. à soupe sauce burger',
+    steps: [
+      'Toaster les petits pains coupés en deux.',
+      'Griller le bacon, cuire les œufs au plat.',
+      'Monter : pain, sauce, cheddar, œuf, bacon, puis refermer.',
+    ],
+  },
+  {
+    name: 'Petit-déj composé',
+    tags: ['Petit-déj'],
+    minutes: 10,
+    ingredients: '',
+    compose: BREAKFAST_COMPOSE,
+    steps: ['Choisir une céréale ou une viennoiserie.', 'Ajouter un fruit.', 'Servir avec une boisson chaude ou un jus.'],
   },
   {
     name: 'Galette de sarrasin',

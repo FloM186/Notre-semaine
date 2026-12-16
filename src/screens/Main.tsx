@@ -3,12 +3,13 @@ import { useAutoBackup } from '../data/backup';
 import { useFamily } from '../data/store';
 import { familyProgress } from '../lib/stars';
 import { shiftWeek, weekIdOf, weekNumber, weekRangeLabel } from '../lib/week';
-import { BookIcon, CalendarIcon, CartIcon, ChevronLeft, ChevronRight, PulseIcon, StarIcon, UsersIcon } from '../ui/Icons';
+import { BookIcon, CalendarIcon, CartIcon, ChevronLeft, ChevronRight, GearIcon, PulseIcon, StarIcon } from '../ui/Icons';
 import { useLocalState } from '../ui/kit';
 import { FamilySheet } from './Family';
 import { RecipesScreen } from './Recipes';
 import { ShoppingScreen, groupRows } from './Shopping';
 import { SportScreen } from './Sport';
+import { SyncBadge } from './Sync';
 import { WeekScreen } from './Week';
 
 type Tab = 'recettes' | 'semaine' | 'courses' | 'sport';
@@ -40,7 +41,10 @@ export function Main() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-row">
-          <h1 className="screen-title">{TITLES[tab]}</h1>
+          <div className="title-block">
+            <h1 className="screen-title">{TITLES[tab]}</h1>
+            <SyncBadge />
+          </div>
           <div className="top-actions">
             {max > 0 && (
               <button className="stars-pill" onClick={() => setTab('sport')} aria-label={`${stars} étoiles sur ${max} cette semaine`}>
@@ -49,7 +53,7 @@ export function Main() {
               </button>
             )}
             <button className="icon-btn" onClick={() => setFamilyOpen(true)} aria-label="Famille et réglages">
-              <UsersIcon />
+              <GearIcon />
             </button>
           </div>
         </div>
@@ -76,7 +80,7 @@ export function Main() {
         {tab === 'recettes' && <RecipesScreen />}
         {tab === 'semaine' && <WeekScreen onGoRecipes={() => setTab('recettes')} />}
         {tab === 'courses' && <ShoppingScreen />}
-        {tab === 'sport' && <SportScreen onGoWeek={() => setTab('semaine')} onOpenFamily={() => setFamilyOpen(true)} />}
+        {tab === 'sport' && <SportScreen onOpenFamily={() => setFamilyOpen(true)} />}
         </div>
       </main>
 

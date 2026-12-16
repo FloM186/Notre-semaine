@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogRecipes, DEFAULT_COMPOSE, missingFromCatalog } from '../src/lib/catalog';
+import { BREAKFAST_COMPOSE, catalogRecipes, DEFAULT_COMPOSE, missingFromCatalog } from '../src/lib/catalog';
 import { guessAisle } from '../src/lib/ingredients';
 import { groupRows } from '../src/screens/Shopping';
 import type { ShoppingItem } from '../src/lib/types';
@@ -7,9 +7,11 @@ import type { ShoppingItem } from '../src/lib/types';
 describe('catalogue de recettes', () => {
   const all = catalogRecipes();
 
-  it('contient les 13 recettes demandées', () => {
+  it('contient les 15 recettes demandées', () => {
     expect(all.map((r) => r.name)).toEqual([
       'Miam composé',
+      'Petits sandwichs bacon',
+      'Petit-déj composé',
       'Galette de sarrasin',
       'Phở au saté',
       'Poulet sauce champignons',
@@ -27,7 +29,15 @@ describe('catalogue de recettes', () => {
 
   it('range chaque ingrédient et chaque choix dans un vrai rayon', () => {
     for (const r of all) for (const i of r.ingredients) expect(i.aisle, `${r.name} / ${i.name}`).not.toBe('Divers');
-    for (const g of DEFAULT_COMPOSE) for (const o of g.options) expect(guessAisle(o), o).not.toBe('Divers');
+    for (const g of [...DEFAULT_COMPOSE, ...BREAKFAST_COMPOSE]) for (const o of g.options) expect(guessAisle(o), o).not.toBe('Divers');
+  });
+
+  it('petit-déj : un seul tag, en régulier ; petit-déj composé en 4 groupes', () => {
+    const bacon = all.find((r) => r.name === 'Petits sandwichs bacon')!;
+    expect(bacon.tags).toEqual(['Petit-déj']);
+    expect(bacon.frequency).toBe('regulier');
+    const pdj = all.find((r) => r.name === 'Petit-déj composé')!;
+    expect(pdj.compose!.map((g) => g.label)).toEqual(['Céréales', 'Viennoiseries', 'Fruits', 'Boissons']);
   });
 
   it('a des étapes et 4 groupes de 6 ou 7 choix pour le Miam composé', () => {
@@ -39,7 +49,7 @@ describe('catalogue de recettes', () => {
 
   it('ne propose pas une recette déjà présente, même écrite autrement', () => {
     const missing = missingFromCatalog([{ name: 'tartiflette' }, { name: 'Pho au sate' }, { name: 'Riz Cantonais' }]);
-    expect(missing).toHaveLength(10);
+    expect(missing).toHaveLength(12);
     expect(missing.some((r) => r.name === 'Tartiflette')).toBe(false);
   });
 });

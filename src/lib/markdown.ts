@@ -1,4 +1,4 @@
-import { FREQUENCIES, activityLabel, compareRecipes, frequencyLabel, frequencyOf, recipeTags } from './activities';
+import { FREQUENCIES, activityLabel, compareRecipes, frequencyLabel, frequencyOf, recipeTags, type ActivityConfig } from './activities';
 import { ingredientsToText, normalizeName } from './ingredients';
 import { photoBytes } from './photo';
 import { memberProgress } from './stars';
@@ -13,7 +13,7 @@ export interface BackupFile {
 }
 
 export interface BackupInput {
-  family: Pick<Family, 'name' | 'members' | 'activityTypes'>;
+  family: Pick<Family, 'name' | 'members' | 'activityTypes' | 'activityOverrides'>;
   recipes: Recipe[];
   menu: MenuEntry[];
   agenda: AgendaItem[];
@@ -134,7 +134,7 @@ export function weekToMarkdown(
   agenda: AgendaItem[],
   members: Member[],
   recipeLink: (recipeId: string, fallbackName: string) => string,
-  activityTypes?: Family['activityTypes'],
+  activities?: ActivityConfig,
 ): string {
   const days = weekDays(weekId);
   const { year, week } = parseWeekId(weekId);
@@ -171,7 +171,7 @@ export function weekToMarkdown(
         lines.push(`- ${slot} : ${recipeLink(i.recipeId ?? '', entry?.recipeName ?? 'Repas')}`);
       } else {
         const note = i.note ? ` — ${i.note}` : '';
-        lines.push(`- [${i.done ? 'x' : ' '}] ${slot} : ${activityLabel(i, who(i.memberId), activityTypes)}${note}`);
+        lines.push(`- [${i.done ? 'x' : ' '}] ${slot} : ${activityLabel(i, who(i.memberId), activities)}${note}`);
       }
     }
     lines.push('');
@@ -180,12 +180,15 @@ export function weekToMarkdown(
 
   const progress = members.map((m) => memberProgress(m, agenda)).filter((p) => p.maxStars > 0);
   if (progress.length) {
-    lines.push('## Défis sport', '');
+    lines.push('## Objectifs de la semaine', '');
     for (const p of progress) {
-      const q = p.member.quotas;
-      lines.push(
-        `- ${p.member.name} : ${'★'.repeat(p.stars)}${'☆'.repeat(p.maxStars - p.stars)} (${p.stars}/${p.maxStars}) · sport ${p.sportDone}/${q.sport}, étirements ${p.stretchDone}/${q.stretch}`,
-      );
+      const q = p.quotas;
+      const parts = [
+        q.sport ? `sport ${p.sportDone}/${q.sport}` : '',
+        q.stretch ? `étirements ${p.stretchDone}/${q.stretch}` : '',
+        q.date ? `dates ${p.dateDone}/${q.date}` : '',
+      ].filter(Boolean);
+      lines.push(`- ${p.member.name} : ${'★'.repeat(p.stars)}${'☆'.repeat(p.maxStars - p.stars)} (${p.stars}/${p.maxStars}) · ${parts.join(', ')}`);
     }
     const stars = progress.reduce((a, p) => a + p.stars, 0);
     const max = progress.reduce((a, p) => a + p.maxStars, 0);
@@ -268,7 +271,7 @@ export function buildBackup(input: BackupInput): BackupFile[] {
         input.agenda.filter((a) => a.week === w),
         members,
         link,
-        input.family.activityTypes,
+        input.family,
       ),
     });
   }

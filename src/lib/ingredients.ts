@@ -264,7 +264,8 @@ const AISLE_WORDS: Record<string, string[]> = {
     'coriandre', 'ciboulette', 'menthe', 'thym', 'romarin', 'gingembre', 'endive', 'artichaut', 'asperge',
     'légume', 'fruit', 'herbes', 'romaine', 'citronnelle', 'petits pois frais',
   ],
-  Boulangerie: ['pain', 'baguette', 'brioche', 'croissant', 'pain au chocolat', 'viennoiserie', 'pain complet'],
+  Boulangerie: [
+    'chouquette', 'pain burger', 'mini pain burger','pain', 'baguette', 'brioche', 'croissant', 'pain au chocolat', 'viennoiserie', 'pain complet'],
   'Boucherie & charcuterie': [
     'charcuterie', 'émincé de poulet',
     'bœuf', 'steak', 'steak haché', 'viande', 'viande hachée', 'haché', 'poulet', 'blanc de poulet', 'dinde',
@@ -277,6 +278,7 @@ const AISLE_WORDS: Record<string, string[]> = {
     'fruits de mer', 'pavé de saumon', 'filet de poisson', 'thon frais',
   ],
   'Crèmerie & œufs': [
+    'cheddar',
     'galette', 'houmous',
     'lait', 'beurre', 'crème', 'crème fraîche', 'fromage', 'gruyère', 'emmental', 'comté', 'parmesan', 'mozzarella',
     'feta', 'chèvre', 'ricotta', 'mascarpone', 'raclette', 'reblochon', 'camembert', 'yaourt', 'yogourt', 'skyr',
@@ -284,6 +286,7 @@ const AISLE_WORDS: Record<string, string[]> = {
     'fromage râpé', 'gruyère râpé', 'dessert lacté',
   ],
   Épicerie: [
+    'muesli', 'granola', 'corn flakes', "flocons d'avoine", 'flocons d’avoine', 'sauce burger',
     'badiane', 'nuoc-mâm', 'nuoc mam', 'bouquet garni', 'nouilles de riz',
     'pâtes', 'spaghetti', 'tagliatelle', 'coquillette', 'penne', 'fusilli', 'macaroni', 'lasagne', 'riz', 'semoule',
     'quinoa', 'boulgour', 'lentille', 'pois chiche', 'haricot rouge', 'haricot blanc', 'farine', 'sucre', 'sel',
@@ -296,7 +299,8 @@ const AISLE_WORDS: Record<string, string[]> = {
     'petits pois', 'flageolet', 'sauce soja', 'pesto', 'cube', 'fond de veau', 'maïzena',
   ],
   Surgelés: ['surgelé', 'glace', 'frite', 'poêlée', 'pizza surgelée', 'légumes surgelés', 'crème glacée'],
-  Boissons: ['eau', 'eau gazeuse', 'jus', "jus d'orange", 'soda', 'bière', 'vin', 'sirop', 'limonade', 'coca', 'lait végétal'],
+  Boissons: [
+    'smoothie','eau', 'eau gazeuse', 'jus', "jus d'orange", 'soda', 'bière', 'vin', 'sirop', 'limonade', 'coca', 'lait végétal'],
   'Hygiène & maison': [
     'papier toilette', 'essuie-tout', 'sopalin', 'lessive', 'liquide vaisselle', 'pastille lave-vaisselle',
     'tablette lave-vaisselle', 'éponge', 'sac poubelle', 'savon', 'gel douche', 'shampoing', 'dentifrice',

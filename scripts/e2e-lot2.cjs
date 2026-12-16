@@ -36,18 +36,21 @@ const expect = (c, m) => {
   await page.locator('section[aria-label="Réguliers"]').waitFor();
 
   // 1. Catalogue
-  await page.getByText('13 idées de recettes à ajouter').waitFor();
+  await page.getByText('15 idées de recettes à ajouter').waitFor();
   await shot('40-bandeau');
   await page.getByRole('button', { name: 'Voir les idées' }).click();
   await dialog().getByRole('checkbox', { name: /Raclette/ }).uncheck();
   await shot('41-catalogue');
-  await dialog().getByRole('button', { name: 'Ajouter 12 recettes' }).click();
+  await dialog().getByRole('button', { name: 'Ajouter 14 recettes' }).click();
   await page.locator('.tile', { hasText: 'Phở au saté' }).waitFor();
-  expect((await page.locator('.tile .tile-name').count()) === 18, '6 + 12 recettes');
+  expect((await page.locator('.tile .tile-name').count()) === 20, '6 + 14 recettes');
+  const bacon = page.locator('.tile', { hasText: 'Petits sandwichs bacon' });
+  expect((await bacon.locator('.tile-tag').innerText()).trim() === 'Petit-déj', 'sandwichs : seul tag Petit-déj');
+  expect((await bacon.locator('.tile-meta').innerText()).startsWith('Régulier'), 'sandwichs en régulier');
   expect((await page.getByText('idées de recettes à ajouter').count()) === 0, 'bandeau masqué');
   await page.getByRole('button', { name: 'Idées de recettes (1)' }).waitFor();
   expect((await page.locator('section[aria-label="Occasionnels"] .tile-name').allInnerTexts()).includes('Tartiflette'), 'Tartiflette en occasionnel');
-  log('Catalogue : 12 recettes ajoutées d’un coup (Raclette décochée reste proposée), Tartiflette rangée en Occasionnels');
+  log('Catalogue : 14 recettes ajoutées (dont petits sandwichs bacon et petit-déj composé), Raclette décochée reste proposée');
 
   // 2. Fiche d'une nouvelle recette
   await page.locator('.tile', { hasText: 'Pâtes de Papa Lapin' }).getByRole('button', { name: /Voir la recette/ }).click();

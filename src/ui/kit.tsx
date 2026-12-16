@@ -159,6 +159,7 @@ export function ConfirmButton({
   }, [armed]);
   return (
     <button
+      type="button"
       className={`${className}${armed ? ' btn-armed' : ''}`}
       aria-label={armed ? confirmLabel : ariaLabel}
       onClick={() => {

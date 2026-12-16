@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { deleteActivityType, newId, saveActivityType } from '../data/actions';
+import { deleteActivityType, newId, saveActivityOverride, saveActivityType } from '../data/actions';
 import { useFamily } from '../data/store';
-import { CUSTOM_COLORS, customDef } from '../lib/activities';
-import type { ActivityType } from '../lib/types';
-import { PencilIcon } from '../ui/Icons';
+import { ACTIVITIES, CUSTOM_COLORS, allActivities, type ActivityDef } from '../lib/activities';
+import type { ActivityOverride, ActivityType } from '../lib/types';
 import { ConfirmButton, useToast } from '../ui/kit';
 
 /** Création ou modification d'un type d'activité : un nom et une couleur. */
@@ -62,49 +61,127 @@ export function ActivityTypeForm({
   );
 }
 
-/** Liste des activités créées par la famille, avec renommage et suppression. */
+/** Gestion de toutes les activités (de base et créées) : on en choisit une, puis on la modifie ou la supprime. */
 export function ActivityTypesManager() {
-  const { fid, family } = useFamily();
-  const toast = useToast();
-  const [editing, setEditing] = useState<string | null>(null);
-  const types = Object.values(family.activityTypes ?? {}).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  const { family } = useFamily();
+  const all = allActivities(family, true);
+  const keyOf = (d: ActivityDef) => (d.activityId ? `custom:${d.activityId}` : d.kind);
+  const [selected, setSelected] = useState('new');
+  const def = all.find((d) => keyOf(d) === selected);
+  const custom = def?.activityId ? family.activityTypes?.[def.activityId] : undefined;
 
   return (
     <div className="card stack">
-      <div style={{ fontWeight: 800 }}>Vos activités</div>
-      <p className="hint">
-        En plus de Sport, Étirements, Date, Balade, Activité famille, Batch cooking et Tâche. Elles apparaissent dans les créneaux de la semaine.
-      </p>
-      {types.length > 0 && (
-        <div className="list-card">
-          {types.map((t) => {
-            const def = customDef(t);
-            return (
-              <div className="agenda-row" key={t.id}>
-                <div className="row" style={{ gap: 10 }}>
-                  <span className="dot" style={{ background: def.strong }} />
-                  <span style={{ flex: 1, fontWeight: 800 }}>{t.label}</span>
-                  <button className="icon-btn" aria-label={`Modifier ${t.label}`} aria-expanded={editing === t.id} onClick={() => setEditing(editing === t.id ? null : t.id)}>
-                    <PencilIcon size={18} />
-                  </button>
-                  <ConfirmButton
-                    className="btn"
-                    label="Supprimer"
-                    confirmLabel="Confirmer"
-                    ariaLabel={`Supprimer ${t.label}`}
-                    onConfirm={() => {
-                      deleteActivityType(fid, t.id);
-                      toast(`« ${t.label} » supprimée (les activités déjà prévues restent)`);
-                    }}
-                  />
-                </div>
-                {editing === t.id && <ActivityTypeForm initial={t} submitLabel="Enregistrer" onDone={() => setEditing(null)} />}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <ActivityTypeForm submitLabel="Créer l’activité" />
+      <div className="field">
+        <label htmlFor="activity-pick">Activité</label>
+        <select id="activity-pick" className="select" value={def || selected === 'new' ? selected : 'new'} onChange={(e) => setSelected(e.target.value)}>
+          <option value="new">+ Nouvelle activité</option>
+          {all.map((d) => (
+            <option key={keyOf(d)} value={keyOf(d)}>
+              {d.label}
+              {d.hidden ? ' (supprimée)' : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!def && <ActivityTypeForm key="new" submitLabel="Créer l’activité" onDone={(t) => setSelected(`custom:${t.id}`)} />}
+      {custom && <CustomEditor key={custom.id} type={custom} onDeleted={() => setSelected('new')} />}
+      {def && !def.activityId && <BuiltinEditor key={def.kind} kind={def.kind} />}
     </div>
+  );
+}
+
+function CustomEditor({ type, onDeleted }: { type: ActivityType; onDeleted: () => void }) {
+  const { fid } = useFamily();
+  const toast = useToast();
+  return (
+    <>
+      <ActivityTypeForm initial={type} submitLabel="Enregistrer" />
+      <ConfirmButton
+        label="Supprimer cette activité"
+        confirmLabel="Confirmer la suppression"
+        onConfirm={() => {
+          deleteActivityType(fid, type.id);
+          toast(`« ${type.label} » supprimée (les activités déjà prévues restent)`);
+          onDeleted();
+        }}
+      />
+    </>
+  );
+}
+
+/** Activité de base : nom et couleur modifiables, suppression réversible (elle est seulement masquée). */
+function BuiltinEditor({ kind }: { kind: string }) {
+  const { fid, family } = useFamily();
+  const toast = useToast();
+  const base = ACTIVITIES.find((a) => a.kind === kind)!;
+  const o = family.activityOverrides?.[kind];
+  const [label, setLabel] = useState(o?.label ?? base.label);
+  const [color, setColor] = useState<number | undefined>(o?.color);
+  const save = (next: ActivityOverride) => saveActivityOverride(fid, kind, next);
+
+  return (
+    <form
+      className="stack"
+      style={{ gap: 10 }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const l = label.trim();
+        save({ ...o, label: l && l !== base.label ? l : undefined, color });
+        toast(`Activité enregistrée : ${l || base.label}`);
+      }}
+    >
+      <label className="field">
+        Nom de l’activité
+        <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} />
+      </label>
+      <div className="swatches" role="radiogroup" aria-label="Couleur de l’activité">
+        <button
+          type="button"
+          className="swatch"
+          role="radio"
+          aria-checked={color === undefined}
+          aria-label="Couleur d’origine"
+          style={{ background: base.soft, borderColor: base.strong, width: 38, height: 38 }}
+          onClick={() => setColor(undefined)}
+        />
+        {CUSTOM_COLORS.map((c, k) => (
+          <button
+            key={k}
+            type="button"
+            className="swatch"
+            role="radio"
+            aria-checked={color === k}
+            aria-label={`Couleur ${k + 1}`}
+            style={{ background: c.soft, borderColor: c.strong, width: 38, height: 38 }}
+            onClick={() => setColor(k)}
+          />
+        ))}
+      </div>
+      <button className="btn btn-primary" type="submit">
+        Enregistrer
+      </button>
+      {o?.hidden ? (
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            save({ ...o, hidden: false });
+            toast(`« ${label || base.label} » est de nouveau proposée`);
+          }}
+        >
+          Rétablir cette activité
+        </button>
+      ) : (
+        <ConfirmButton
+          label="Supprimer cette activité"
+          confirmLabel="Confirmer la suppression"
+          onConfirm={() => {
+            save({ ...o, hidden: true });
+            toast(`« ${label || base.label} » n’est plus proposée (les activités déjà prévues restent)`);
+          }}
+        />
+      )}
+    </form>
   );
 }

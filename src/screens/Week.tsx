@@ -27,12 +27,12 @@ export function itemLabel(item: AgendaItem, data: Data): string {
     return entry?.recipeName ?? data.recipesById.get(item.recipeId ?? '')?.name ?? 'Repas';
   }
   const who = item.memberId ? data.family.members?.[item.memberId]?.name : undefined;
-  return activityLabel(item, who, data.family.activityTypes);
+  return activityLabel(item, who, data.family);
 }
 
 export function itemColor(item: AgendaItem, data: Data): string {
   if (item.kind === 'meal') return data.recipesById.get(item.recipeId ?? '')?.color ?? 'var(--task-soft)';
-  return activityDef(item.kind, data.family.activityTypes, item)?.soft ?? 'var(--task-soft)';
+  return activityDef(item.kind, data.family, item)?.soft ?? 'var(--task-soft)';
 }
 
 /* ------------------------------------------------------------------ */
@@ -235,7 +235,7 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
   const title = `${day.long} ${day.dayOfMonth} · ${slotLabel(slot)}`;
   const base = { week, date: day.key, slot };
   const keyOf = (d: ActivityDef) => (d.activityId ? `custom:${d.activityId}` : d.kind);
-  const defs = allActivities(data.family.activityTypes);
+  const defs = allActivities(data.family);
   const def = defs.find((d) => keyOf(d) === selected);
   const kind = def?.kind;
   const isTask = kind === 'task';

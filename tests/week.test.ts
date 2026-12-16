@@ -42,6 +42,17 @@ describe('étoiles', () => {
     done,
   });
 
+  it('compte un date « pour tout le monde » pour chacun, et l’objectif date par défaut d’un compte', () => {
+    const parent: Member = { id: 'p', name: 'P', color: '#000', uid: 'p', quotas: { sport: 2, stretch: 1 } };
+    const date: AgendaItem = { id: 'd', week: '2026-W50', date: '2026-12-12', slot: 'soir', kind: 'date', done: true };
+    const p = memberProgress(parent, [date]);
+    expect(p.quotas.date).toBe(1);
+    expect(p.dateDone).toBe(1);
+    expect(p.stars).toBe(1);
+    expect(p.maxStars).toBe(4);
+    expect(memberProgress(member, [date]).maxStars).toBe(3);
+  });
+
   it('compte les séances faites, plafonnées au quota', () => {
     const p = memberProgress(member, [item('sport', true), item('sport', true), item('sport', true), item('stretch', false)]);
     expect(p.stars).toBe(2);

@@ -71,9 +71,7 @@ export function BackupCard() {
   return (
     <div className="card stack">
       <div style={{ fontWeight: 800 }}>Sauvegarde Obsidian (Dropbox)</div>
-      <p className="hint">
-        Une note Markdown par recette et par semaine, consultable dans Obsidian. La sauvegarde va de l’appli vers Dropbox : les modifications faites dans Obsidian ne reviennent pas dans l’appli.
-      </p>
+      <p className="hint">Une note par recette et par semaine, envoyée dans votre coffre Obsidian.</p>
       <p className="sub" role="status">
         {status?.at ? `Dernière sauvegarde : ${when(status.at)} par ${status.by} (${status.notes} notes)` : 'Aucune sauvegarde Dropbox pour l’instant.'}
       </p>
