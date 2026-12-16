@@ -5,8 +5,8 @@ import { badgesOf, FAMILY_BADGES, liveCounters, liveFamily, newBadges, type Badg
 import { memberProgress } from '../lib/stars';
 import type { Member } from '../lib/types';
 import { ConfettiBurst } from '../ui/Confetti';
-import { BadgeIcon } from '../ui/Icons';
-import { initials, useToast } from '../ui/kit';
+import { BadgeIcon, StarIcon } from '../ui/Icons';
+import { initials } from '../ui/kit';
 import { playCelebration } from '../ui/sounds';
 
 const perfect = (m: Member, items: Parameters<typeof memberProgress>[1]) => {
@@ -21,8 +21,10 @@ const perfect = (m: Member, items: Parameters<typeof memberProgress>[1]) => {
 export function Celebrations() {
   const { fid, members } = useFamily();
   const { summary, current, currentWeek } = useBadges();
-  const toast = useToast();
   const [burst, setBurst] = useState<string[] | null>(null);
+  // Bannière à part (et non le message habituel en bas) : elle ne remplace ni n'est remplacée par un autre message.
+  const [banner, setBanner] = useState<{ id: number; text: string } | null>(null);
+  const bannerTimer = useRef(0);
   const pending = useRef<{ messages: string[]; colors: string[] }>({ messages: [], colors: [] });
   const timer = useRef(0);
   const celebrated = useRef(new Set<string>());
@@ -36,7 +38,9 @@ export function Celebrations() {
     timer.current = window.setTimeout(() => {
       const { messages, colors } = pending.current;
       pending.current = { messages: [], colors: [] };
-      toast(messages.join(' · '));
+      setBanner({ id: Date.now(), text: messages.join(' · ') });
+      clearTimeout(bannerTimer.current);
+      bannerTimer.current = window.setTimeout(() => setBanner(null), 5000);
       setBurst([...new Set(colors), 'var(--star)', 'var(--accent)'].map(resolveColor));
       playCelebration();
     }, 450);
@@ -89,9 +93,27 @@ export function Celebrations() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary, current, members]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(bannerTimer.current);
+    },
+    [],
+  );
 
-  return burst ? <ConfettiBurst colors={burst} onDone={() => setBurst(null)} /> : null;
+  return (
+    <>
+      {burst && <ConfettiBurst colors={burst} onDone={() => setBurst(null)} />}
+      <div className="celebration-zone" role="status" aria-live="polite">
+        {banner && (
+          <button key={banner.id} className="celebration" onClick={() => setBanner(null)}>
+            <StarIcon filled size={26} />
+            <span>{banner.text}</span>
+          </button>
+        )}
+      </div>
+    </>
+  );
 }
 
 /** Couleur CSS calculée (les variables du thème ne passent pas telles quelles dans un canvas). */

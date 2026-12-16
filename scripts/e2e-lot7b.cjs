@@ -86,7 +86,7 @@ const THEMES = [
   await p.getByRole('checkbox', { name: /Petits sons/ }).check();
   expect(await p.getByRole('checkbox', { name: /son léger à chaque bouton/ }).isChecked(), 'son de bouton actif par défaut');
   await closeSettings();
-  await p.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
+  await p.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
   await tab('Courses').click();
   const item = p.getByRole('button', { name: /^Oignon/ });
   await item.waitFor();

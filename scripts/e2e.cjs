@@ -51,7 +51,7 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   await a.getByLabel('Nom de la famille').fill('Famille Test');
   await a.getByRole('button', { name: 'Créer la famille' }).click();
   await a.getByRole('heading', { name: 'Recettes', level: 1 }).waitFor();
-  await a.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).waitFor();
+  await a.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).waitFor();
   log('Papa crée la famille, 6 recettes d’exemple visibles');
   await shot(a, '01-recettes');
 
@@ -72,12 +72,12 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   await b.getByLabel('Code reçu (6 caractères)').fill(code);
   await b.getByRole('button', { name: 'Rejoindre la famille' }).click();
   await b.getByRole('heading', { name: 'Recettes', level: 1 }).waitFor();
-  await b.getByRole('button', { name: 'Ajouter Curry de pois chiches au menu' }).waitFor();
+  await b.getByRole('button', { name: /^Ajouter au menu : .*Curry de pois chiches/ }).waitFor();
   log('Maman refuse un faux code puis rejoint la famille et voit les recettes');
 
   // 4. Papa met deux recettes au menu
-  await a.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
-  await a.getByRole('button', { name: 'Ajouter Curry de pois chiches au menu' }).click();
+  await a.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
+  await a.getByRole('button', { name: /^Ajouter au menu : .*Curry de pois chiches/ }).click();
   await a.locator('.tile.in-week').nth(1).waitFor();
   log('Papa ajoute Bolognaise et Curry au menu');
   await shot(a, '03-recettes-au-menu');
@@ -135,7 +135,7 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   // 10. Maman voit l'agenda et les étoiles
   await tab(b, 'Semaine').click();
   await b.getByRole('button', { name: /^Mardi \d+ \S+, soir : Pâtes bolognaise/ }).waitFor({ timeout: 10000 });
-  await b.getByRole('button', { name: '1 étoiles sur 8 cette semaine' }).waitFor({ timeout: 10000 });
+  await b.getByRole('button', { name: '1/8 étoile cette semaine' }).waitFor({ timeout: 10000 });
   log('Maman voit la bolognaise mardi soir et 1 étoile sur 8');
 
   // 11. Écran sport
@@ -172,12 +172,12 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   log('Création d’une recette en texte libre : quantités et rayons reconnus');
   await a.getByRole('button', { name: 'Fermer' }).click();
   await b.getByRole('button', { name: /^Recettes/ }).click();
-  await b.getByRole('button', { name: 'Ajouter Gratin de courgettes au menu' }).waitFor({ timeout: 10000 });
+  await b.getByRole('button', { name: /^Ajouter au menu : .*Gratin de courgettes/ }).waitFor({ timeout: 10000 });
   log('La nouvelle recette apparaît chez Maman');
 
   // 14. Annuler un ajout depuis le message
   const beforeCount = await b.locator('.tile.in-week').count();
-  await b.getByRole('button', { name: 'Ajouter Omelette aux champignons au menu' }).click();
+  await b.getByRole('button', { name: /^Ajouter au menu : .*Omelette aux champignons/ }).click();
   await b.getByRole('button', { name: 'Annuler' }).click();
   await b.waitForTimeout(800);
   expect((await b.locator('.tile.in-week').count()) === beforeCount, 'ajout annulé');

@@ -90,7 +90,7 @@ const stubAudio = () => {
   if (await later.isVisible().catch(() => false)) await later.click();
 
   // 5. Cocher un article joue les grelots, décocher ne joue rien
-  await p.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
+  await p.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
   await tab('Courses').click();
   await p.getByRole('button', { name: /^Oignon/ }).waitFor();
   n0 = await notes();

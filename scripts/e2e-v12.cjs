@@ -119,7 +119,7 @@ const expect = (c, m) => {
   await shot('20-recettes');
 
   // 5. Menu en bandeau et semaine compacte
-  await page.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
   await tab('Semaine').click();
   await page.locator('.menu-strip').getByRole('button', { name: 'Pâtes bolognaise, à placer' }).waitFor();
   const fits = await page.evaluate(() => {

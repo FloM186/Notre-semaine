@@ -138,9 +138,12 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await sheet.getByRole('button', { name: 'Tout restaurer' }).click();
   await sheet.getByRole('button', { name: 'Confirmer : tout remettre comme dans la sauvegarde' }).click();
   await papa.getByText(/Sauvegarde restaurée : \d+ recettes, 1 semaines?/).waitFor();
+  // La séance revient : Papa retrouve ses objectifs, c'est de nouveau la fête.
+  await papa.getByText(/Bravo Papa : objectifs de la semaine atteints/).waitFor();
+  await papa.locator('canvas.confetti').waitFor({ state: 'detached', timeout: 5000 });
   await dlg.getByRole('button', { name: 'Fermer' }).click();
   await papa.getByRole('button', { name: /^Lundi \d+ \S+, matin : Sport · Papa/ }).waitFor();
-  log('« Tout restaurer » : la séance enlevée revient dans l’agenda');
+  log('« Tout restaurer » : la séance enlevée revient dans l’agenda (et les objectifs sont de nouveau atteints)');
 
   // 6. Import de notes Obsidian (.md), sans doublon
   const note = `# Gâteau au yaourt\n\n## Ingrédients\n- 1 pot de yaourt\n- 3 œufs\n- 200 g de farine\n\n## Préparation\n1. Tout mélanger.\n2. Cuire 35 min.\n`;

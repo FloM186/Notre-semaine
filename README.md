@@ -110,6 +110,7 @@ npm run test:e2e-lot7a    # thèmes Noël et Hiver : palette, guirlande, neige, 
 npm run test:e2e-lot7b    # thèmes Printemps, Pâques, Été, Halloween : décors, sons par thème, son de bouton
 npm run test:e2e-lot8     # placard, quantités dans les courses, retrait d'un membre, aide « Accès réservé »
 npm run test:e2e-lot9     # fêtes et badges (deux téléphones), restauration (fichier, Dropbox simulé), import de notes Obsidian
+npm run test:a11y         # contrôle d'accessibilité automatique (axe-core, WCAG 2.1 AA) : chaque écran, chaque thème, clair et sombre
 ```
 
 ## Organisation du code

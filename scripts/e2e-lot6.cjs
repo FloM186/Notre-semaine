@@ -16,6 +16,12 @@ const stamp = Date.now();
 const mail = (who) => `lot6-${who}-${stamp}@test.fr`;
 
 (async () => {
+  // L'émulateur garde les adresses des passages précédents : on repart d'une liste vide
+  // (les règles la limitent à 50 adresses).
+  await fetch('http://127.0.0.1:8080/v1/projects/demo-famille/databases/(default)/documents/config/acces', {
+    method: 'DELETE',
+    headers: { Authorization: 'Bearer owner' },
+  });
   const browser = await chromium.launch();
   const page = async () => {
     const p = await (await browser.newContext(phone)).newPage();

@@ -340,7 +340,8 @@ function SortableTile({
       style={{ ...tint(r.color), transform: CSS.Transform.toString(transform), transition }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <button className="tile-main" onClick={onAdd} aria-label={`Ajouter ${r.name} au menu`}>
+      <button className="tile-main" onClick={onAdd}>
+        <span className="sr-only">Ajouter au menu : </span>
         {r.photo && <img className="tile-photo" src={r.photo} alt="" draggable={false} />}
         <span className="tile-body">
           <span className="tile-top">

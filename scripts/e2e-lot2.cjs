@@ -60,12 +60,12 @@ const expect = (c, m) => {
   log('Pâtes de Papa Lapin : pâtes, sauce de Maman Lapin, fromage râpé');
 
   // 3. Miam composé
-  await page.getByRole('button', { name: 'Ajouter Miam composé au menu' }).click();
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Miam composé/ }).click();
   for (const o of ['Riz', 'Brocolis', 'Crevettes', 'Pesto']) await dialog().getByRole('button', { name: o, exact: true }).click();
   await dialog().getByText('Votre assiette : Riz, Brocolis, Crevettes, Pesto').waitFor();
   await shot('42-miam-compose');
   await dialog().getByRole('button', { name: 'Ajouter au menu' }).click();
-  await page.getByRole('button', { name: 'Ajouter Poulet sauce champignons au menu' }).click();
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Poulet sauce champignons/ }).click();
   await tab('Courses').click();
   for (const n of ['Brocolis', 'Crevettes', 'Pesto']) await row(n).waitFor();
   expect((await row('Riz').count()) === 1, 'une seule ligne « Riz »');

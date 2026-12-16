@@ -89,7 +89,7 @@
     --shadow-sm: none;
     --shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
     --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.5);
-    --tint: 40%;
+    --tint: 30%;
     color-scheme: dark;
   }
 }
@@ -131,7 +131,7 @@
   --shadow-sm: none;
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.5);
-  --tint: 40%;
+  --tint: 30%;
   color-scheme: dark;
 }
 
@@ -413,7 +413,7 @@ input[type='radio'] {
 }
 
 .tab[aria-current='page'] {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
 }
 
@@ -936,7 +936,7 @@ input[type='radio'] {
 
 .day-row.today .day-label strong,
 .day-row.today .day-label span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .cell {
@@ -2894,4 +2894,52 @@ input[type='radio'] {
 
 .file-btn.disabled {
   opacity: 0.55;
+}
+
+.celebration-zone {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(536px, calc(100% - 24px));
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.celebration {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 440px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+  box-shadow: var(--shadow-lg);
+  animation: celebration-pop 0.45s var(--ease-spring);
+}
+
+.celebration svg {
+  flex: none;
+}
+
+@keyframes celebration-pop {
+  from {
+    transform: translateY(-16px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration {
+    animation: none;
+  }
 }

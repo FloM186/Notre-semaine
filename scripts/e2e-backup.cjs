@@ -66,7 +66,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await page.getByRole('button', { name: 'Connexion de test' }).click();
   await page.getByLabel('Votre prénom').fill('Papa');
   await page.getByRole('button', { name: 'Créer la famille' }).click();
-  await page.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
   await tab('Semaine').click();
   await page.getByRole('button', { name: /^Mardi \d+ \S+, soir/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Pâtes bolognaise/ }).click();
@@ -129,7 +129,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await page.locator('.tile', { hasText: 'Omelette aux champignons' }).getByRole('button', { name: /Voir la recette/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Vraiment supprimer ?' }).click();
-  await page.getByRole('button', { name: 'Ajouter Omelette aux champignons au menu' }).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Omelette aux champignons/ }).waitFor({ state: 'detached' });
   await openFamily();
   await page.getByRole('button', { name: 'Sauvegarder maintenant' }).click();
   await page.getByText(/Sauvegarde Dropbox faite : 2 fichiers envoyés, 1 supprimé/).waitFor({ timeout: 10000 });
@@ -161,7 +161,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     localStorage.setItem('dropbox', JSON.stringify(s));
   });
   await tab('Recettes').click();
-  await page.getByRole('button', { name: 'Ajouter Quiche lorraine au menu' }).click();
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Quiche lorraine/ }).click();
   await page.getByText('Quiche lorraine au menu').waitFor();
   await page.waitForTimeout(1500);
   const beforeAuto = uploads.length;

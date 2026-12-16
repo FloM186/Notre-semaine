@@ -65,7 +65,7 @@ function MainScreen() {
           </div>
           <div className="top-actions">
             {max > 0 && (
-              <button className="stars-pill" onClick={() => setTab('sport')} aria-label={`${stars} étoiles sur ${max} cette semaine`}>
+              <button className="stars-pill" onClick={() => setTab('sport')} aria-label={`${stars}/${max} étoile${stars > 1 ? 's' : ''} cette semaine`}>
                 <StarIcon filled size={18} />
                 {stars}/{max}
               </button>
@@ -80,11 +80,12 @@ function MainScreen() {
             <button className="icon-btn" onClick={() => setWeek(shiftWeek(week, -1))} aria-label="Semaine précédente">
               <ChevronLeft />
             </button>
-            <button className="week-label" onClick={() => setWeek(current)} aria-label={week === current ? 'Semaine en cours' : 'Revenir à la semaine en cours'}>
+            <button className="week-label" onClick={() => setWeek(current)}>
               <small>{week === current ? 'Cette semaine' : week === shiftWeek(current, 1) ? 'Semaine prochaine' : `Semaine ${weekNumber(week)}`}</small>
               <strong>
                 S{weekNumber(week)} · {weekRangeLabel(week)}
               </strong>
+              {week !== current && <span className="sr-only">, revenir à la semaine en cours</span>}
             </button>
             <button className="icon-btn" onClick={() => setWeek(shiftWeek(week, 1))} aria-label="Semaine suivante">
               <ChevronRight />

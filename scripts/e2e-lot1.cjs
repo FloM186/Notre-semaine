@@ -36,7 +36,7 @@ const expect = (c, m) => {
   await page.locator('section[aria-label="Réguliers"]').waitFor();
 
   // 1. Courses sans quantités
-  await page.getByRole('button', { name: 'Ajouter Pâtes bolognaise au menu' }).click();
+  await page.getByRole('button', { name: /^Ajouter au menu : .*Pâtes bolognaise/ }).click();
   await tab('Courses').click();
   await page.getByRole('button', { name: /^Viande hachée/ }).waitFor();
   const shopText = await page.locator('main').innerText();
