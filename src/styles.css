@@ -2797,9 +2797,14 @@ input[type='radio'] {
 
 .list-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.list-head .hint {
+  margin: 0;
 }
 
 /* ---------- Lot 9 : badges et fêtes ---------- */
@@ -2994,4 +2999,151 @@ input[type='radio'] {
 .error-msg {
   font-weight: 700;
   word-break: break-word;
+}
+
+/* ---------- Lot 12 : glisser, mode magasin ---------- */
+
+.item-swipe {
+  position: relative;
+  border-top: 1px solid var(--line-soft);
+}
+
+.item-swipe:first-child {
+  border-top: 0;
+}
+
+.item-swipe > .item {
+  border-top: 0;
+  position: relative;
+  background: var(--surface);
+  touch-action: pan-y;
+}
+
+.item.dragging {
+  transition: none;
+}
+
+.item-swipe:not(:has(.dragging)) > .item {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.item-swipe.to-check .swipe-bg,
+.item-swipe.to-delete .swipe-bg {
+  display: flex;
+}
+
+.item-swipe.to-check .swipe-bg {
+  background: var(--ok);
+  color: var(--surface);
+}
+
+.item-swipe.to-delete .swipe-bg {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+
+.item-swipe.to-check .swipe-bg span:last-child,
+.item-swipe.to-delete .swipe-bg span:first-child {
+  visibility: hidden;
+}
+
+.store-mode .item-name {
+  font-size: 19px;
+}
+
+.store-mode .item-toggle {
+  min-height: 64px;
+}
+
+.store-mode .check {
+  width: 30px;
+  height: 30px;
+}
+
+.store-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.store-progress .bar {
+  height: 10px;
+}
+
+.store-progress .bar span {
+  background: var(--accent);
+}
+
+/* Champ d'ajout sous le pouce, collé en bas pendant les courses. */
+.store-add {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px -24px;
+  padding: 10px 16px 14px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  z-index: 2;
+}
+
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 44px;
+  color: var(--ink-2);
+  font: inherit;
+}
+
+.section-toggle .section-title {
+  margin: 0;
+}
+
+.section-toggle svg {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.section-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* Rubriques des réglages */
+.settings-nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: -4px -18px 0;
+  padding: 4px 18px 8px;
+  scrollbar-width: none;
+}
+
+.settings-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.settings-nav .chip {
+  flex: none;
+}
+
+.settings-title {
+  margin: 10px 0 -4px;
+  font-size: 20px;
+  font-weight: 800;
+  outline: none;
 }

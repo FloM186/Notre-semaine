@@ -3,7 +3,7 @@ import {
   addAgendaItem,
   deleteAgendaItem,
   placeMeal,
-  removeMenuEntry,
+  restoreAgendaItem,
   setAgendaDone,
   setAgendaNote,
 } from '../data/actions';
@@ -12,10 +12,11 @@ import { activityDef, activityLabel, allActivities, type ActivityDef } from '../
 import type { AgendaItem, MenuEntry, Recipe, Slot } from '../lib/types';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
-import { ConfirmButton, Sheet, tint, useToast } from '../ui/kit';
+import { Sheet, tint, useToast } from '../ui/kit';
 import { ActivityTypeForm } from './ActivityTypes';
 import { playSound } from '../ui/sounds';
-import { ComposeSheet, useAddToWeek } from './Recipes';
+import { vibrate } from '../ui/haptics';
+import { ComposeSheet, useAddToWeek, useRemoveFromMenu } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, family: 3, walk: 4, batch: 5, sport: 6, stretch: 7 };
@@ -135,8 +136,8 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
 /* ------------------------------------------------------------------ */
 
 function MenuEntrySheet({ entry, days, onClose }: { entry: MenuEntry; days: WeekDay[]; onClose: () => void }) {
-  const { agenda, menu, shop } = useFamily();
-  const toast = useToast();
+  const { agenda } = useFamily();
+  const removeFromMenu = useRemoveFromMenu();
   const where = agenda
     .filter((a) => a.menuEntryId === entry.id)
     .map((a) => `${days.find((d) => d.key === a.date)?.long.toLowerCase() ?? a.date} ${slotLabel(a.slot).toLowerCase()}`);
@@ -146,17 +147,16 @@ function MenuEntrySheet({ entry, days, onClose }: { entry: MenuEntry; days: Week
       <p className="hint" style={{ color: 'var(--ink-2)' }}>
         {where.length ? `Placé : ${where.join(', ')}.` : 'Pas encore placé : touchez un créneau de la semaine pour le placer.'}
       </p>
-      <ConfirmButton
+      <button
         className="btn btn-danger btn-block"
-        label="Retirer du menu"
-        confirmLabel="Confirmer : retirer et mettre à jour les courses"
-        ariaLabel={`Retirer ${entry.recipeName} du menu`}
-        onConfirm={() => {
-          removeMenuEntry(shop, entry, agenda, menu);
-          toast(`${entry.recipeName} retiré · courses mises à jour`);
+        aria-label={`Retirer ${entry.recipeName} du menu`}
+        onClick={() => {
+          removeFromMenu(entry);
           onClose();
         }}
-      />
+      >
+        Retirer du menu
+      </button>
     </Sheet>
   );
 }
@@ -168,6 +168,7 @@ function MenuEntrySheet({ entry, days, onClose }: { entry: MenuEntry; days: Week
 function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void }) {
   const data = useFamily();
   const { fid } = data;
+  const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState(item.note ?? '');
   const label = itemLabel(item, data);
@@ -189,7 +190,11 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
             aria-pressed={Boolean(item.done)}
             onClick={() => {
               setAgendaDone(fid, item, !item.done);
-              if (!item.done) playSound(['sport', 'stretch', 'date'].includes(item.kind) ? 'star' : 'check');
+              if (!item.done) {
+                const star = ['sport', 'stretch', 'date'].includes(item.kind);
+                playSound(star ? 'star' : 'check');
+                vibrate(star ? 'star' : 'check');
+              }
             }}
           >
             {item.done && <CheckIcon size={16} />}
@@ -201,7 +206,14 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
             <PencilIcon size={18} />
           </button>
         )}
-        <button className="icon-btn" aria-label={`Enlever ${label} de ce créneau`} onClick={() => deleteAgendaItem(fid, item)}>
+        <button
+          className="icon-btn"
+          aria-label={`Enlever ${label} de ce créneau`}
+          onClick={() => {
+            deleteAgendaItem(fid, item);
+            toast(`${label} enlevé`, { label: 'Annuler', run: () => restoreAgendaItem(fid, item) });
+          }}
+        >
           <CloseIcon size={20} />
         </button>
       </div>

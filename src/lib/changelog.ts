@@ -8,6 +8,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-19',
+    date: '19 décembre 2026',
+    title: 'Plus pratique',
+    items: [
+      'Courses : « Mode magasin » (écran allumé, gros caractères, panier replié, champ d’ajout en bas).',
+      'Courses : glisser un article vers la droite pour le cocher, vers la gauche pour le retirer.',
+      'Supprimer ne demande plus de confirmer : un bouton « Annuler » apparaît quelques secondes.',
+      'Petites vibrations à la coche et à l’étoile (désactivables).',
+      'Réglages rangés en rubriques : Famille, Courses, Apparence, Sauvegarde, Appli.',
+      'Appui long sur l’icône de l’appli : « Ajouter aux courses » ou « Ma semaine ».',
+    ],
+  },
+  {
     id: '2026-12-18',
     date: '18 décembre 2026',
     title: 'Plus fiable',

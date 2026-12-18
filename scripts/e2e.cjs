@@ -149,7 +149,6 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   await tab(a, 'Semaine').click();
   await a.getByRole('button', { name: /^Curry de pois chiches, / }).click();
   await a.getByRole('button', { name: 'Retirer Curry de pois chiches du menu' }).click();
-  await a.getByRole('button', { name: /^Confirmer : retirer/ }).click();
   await tab(b, 'Courses').click();
   await b.getByRole('button', { name: /^Pois chiches/ }).waitFor({ state: 'detached', timeout: 10000 });
   expect((await b.getByRole('button', { name: /^Riz/ }).count()) === 0, 'riz retiré');

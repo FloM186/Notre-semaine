@@ -21,6 +21,7 @@ const KEY_AMBIANCE = 'ambiance';
 const KEY_DECOR = 'decor-anime';
 const KEY_SONS = 'sons';
 const KEY_TAPS = 'sons-boutons';
+const KEY_VIBRATIONS = 'vibrations';
 
 /** Couleur de la barre d'état du téléphone, accordée au fond de chaque thème. */
 const BAR: Record<Ambiance, { light: string; dark: string }> = {
@@ -72,6 +73,8 @@ export interface Prefs {
   sons: boolean;
   /** …y compris un son léger à chaque bouton. */
   taps: boolean;
+  /** Petite vibration à la coche et à l'étoile (tous thèmes). */
+  vibrations: boolean;
 }
 
 const listeners = new Set<() => void>();
@@ -83,6 +86,7 @@ function readPrefs(): Prefs {
     decor: read(KEY_DECOR) !== 'non',
     sons: read(KEY_SONS) === 'oui',
     taps: read(KEY_TAPS) !== 'non',
+    vibrations: read(KEY_VIBRATIONS) !== 'non',
   };
 }
 
@@ -140,6 +144,11 @@ export function setSons(on: boolean) {
 
 export function setTaps(on: boolean) {
   localStorage.setItem(KEY_TAPS, on ? 'oui' : 'non');
+  emit();
+}
+
+export function setVibrations(on: boolean) {
+  localStorage.setItem(KEY_VIBRATIONS, on ? 'oui' : 'non');
   emit();
 }
 

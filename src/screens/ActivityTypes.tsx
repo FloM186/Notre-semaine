@@ -3,7 +3,7 @@ import { deleteActivityType, newId, saveActivityOverride, saveActivityType } fro
 import { useFamily } from '../data/store';
 import { ACTIVITIES, CUSTOM_COLORS, allActivities, type ActivityDef } from '../lib/activities';
 import type { ActivityOverride, ActivityType } from '../lib/types';
-import { ConfirmButton, useToast } from '../ui/kit';
+import { useToast } from '../ui/kit';
 
 /** Création ou modification d'un type d'activité : un nom et une couleur. */
 export function ActivityTypeForm({
@@ -97,15 +97,17 @@ function CustomEditor({ type, onDeleted }: { type: ActivityType; onDeleted: () =
   return (
     <>
       <ActivityTypeForm initial={type} submitLabel="Enregistrer" />
-      <ConfirmButton
-        label="Supprimer cette activité"
-        confirmLabel="Confirmer la suppression"
-        onConfirm={() => {
+      <button
+        type="button"
+        className="btn btn-danger"
+        onClick={() => {
           deleteActivityType(fid, type.id);
-          toast(`« ${type.label} » supprimée (les activités déjà prévues restent)`);
+          toast(`« ${type.label} » supprimée (les activités déjà prévues restent)`, { label: 'Annuler', run: () => saveActivityType(fid, type) });
           onDeleted();
         }}
-      />
+      >
+        Supprimer cette activité
+      </button>
     </>
   );
 }
@@ -173,14 +175,20 @@ function BuiltinEditor({ kind }: { kind: string }) {
           Rétablir cette activité
         </button>
       ) : (
-        <ConfirmButton
-          label="Supprimer cette activité"
-          confirmLabel="Confirmer la suppression"
-          onConfirm={() => {
+        <button
+          type="button"
+          className="btn btn-danger"
+          onClick={() => {
+            const before = o ?? null;
             save({ ...o, hidden: true });
-            toast(`« ${label || base.label} » n’est plus proposée (les activités déjà prévues restent)`);
+            toast(`« ${label || base.label} » n’est plus proposée (les activités déjà prévues restent)`, {
+              label: 'Annuler',
+              run: () => saveActivityOverride(fid, kind, before),
+            });
           }}
-        />
+        >
+          Supprimer cette activité
+        </button>
       )}
     </form>
   );

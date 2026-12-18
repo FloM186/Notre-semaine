@@ -28,7 +28,7 @@ import { CloseIcon, ShareIcon } from '../ui/Icons';
 import { ConfirmButton, Sheet, Stepper, initials, useToast } from '../ui/kit';
 import { useInstallPrompt } from '../ui/install';
 import { BackupCard } from './Backup';
-import { AMBIANCES, applyAmbiance, applyAppearance, getAppearance, setDecor, setSons, setTaps, usePrefs, type Appearance } from '../ui/theme';
+import { AMBIANCES, applyAmbiance, applyAppearance, getAppearance, setDecor, setSons, setTaps, setVibrations, usePrefs, type Appearance } from '../ui/theme';
 import { playSound } from '../ui/sounds';
 
 export function FamilySheet({ onClose }: { onClose: () => void }) {
@@ -44,6 +44,10 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet title="Famille et réglages" onClose={onClose} tall>
+      <SettingsNav />
+      <h3 className="settings-title" tabIndex={-1} id="reglages-famille">
+        Famille
+      </h3>
       <label className="field">
         Nom de la famille
         <input
@@ -118,8 +122,14 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
         </button>
       </form>
 
+      <h3 className="settings-title" tabIndex={-1} id="reglages-courses">
+        Courses
+      </h3>
       <PantryCard />
 
+      <h3 className="settings-title" tabIndex={-1} id="reglages-apparence">
+        Apparence
+      </h3>
       <div className="card stack">
         <div style={{ fontWeight: 800 }}>Apparence</div>
         <div className="chips wrap" role="radiogroup" aria-label="Apparence">
@@ -178,10 +188,21 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
             )}
           </>
         )}
+        <label className="switch-row">
+          <input type="checkbox" checked={prefs.vibrations} onChange={(e) => setVibrations(e.target.checked)} />
+          Petites vibrations (coche, étoile, glisser)
+        </label>
         <p className="hint">Ces réglages ne concernent que ce téléphone.</p>
       </div>
 
+      <h3 className="settings-title" tabIndex={-1} id="reglages-sauvegarde">
+        Sauvegarde
+      </h3>
       <BackupCard />
+
+      <h3 className="settings-title" tabIndex={-1} id="reglages-appli">
+        Appli
+      </h3>
 
       <div className="card stack">
         <div style={{ fontWeight: 800 }}>Installer sur le téléphone</div>
@@ -255,7 +276,15 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
         <Stepper value={quotasOf(member).date} max={7} label={`Dates de ${member.name}`} onChange={(v) => save({ quotas: { ...quotasOf(member), date: v } })} />
       </div>
       {!member.uid && (
-        <ConfirmButton label="Supprimer ce profil" confirmLabel="Confirmer la suppression" onConfirm={() => removeProfile(fid, member.id)} />
+        <button
+          className="btn btn-danger"
+          onClick={() => {
+            removeProfile(fid, member.id);
+            toast(`Profil « ${member.name} » supprimé`, { label: 'Annuler', run: () => saveMember(fid, member) });
+          }}
+        >
+          Supprimer ce profil
+        </button>
       )}
       {member.uid && !isMe && (
         <>
@@ -495,5 +524,40 @@ function AboutCard() {
           document.querySelector('.app') ?? document.body,
         )}
     </div>
+  );
+}
+
+const RUBRIQUES = [
+  ['reglages-famille', 'Famille'],
+  ['reglages-courses', 'Courses'],
+  ['reglages-apparence', 'Apparence'],
+  ['reglages-sauvegarde', 'Sauvegarde'],
+  ['reglages-appli', 'Appli'],
+] as const;
+
+/** Rubriques en haut des réglages : un appui fait défiler jusqu'à la rubrique. */
+function SettingsNav() {
+  return (
+    <nav className="settings-nav" aria-label="Rubriques des réglages">
+      {RUBRIQUES.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          className="chip chip-small"
+          onClick={() => {
+            const el = document.getElementById(id);
+            const sheet = el?.closest('.sheet');
+            if (!el || !sheet) return;
+            // On fait défiler la fenêtre des réglages seulement (pas l'écran derrière).
+            const top = sheet.scrollTop + el.getBoundingClientRect().top - sheet.getBoundingClientRect().top - 16;
+            const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            sheet.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+            el.focus({ preventScroll: true });
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
   );
 }

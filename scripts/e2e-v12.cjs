@@ -196,7 +196,6 @@ const expect = (c, m) => {
   await tab('Semaine').click();
   await page.locator('.menu-strip').getByRole('button', { name: /^Pâtes bolognaise, / }).click();
   await page.getByRole('button', { name: 'Retirer Pâtes bolognaise du menu' }).click();
-  await page.getByRole('button', { name: /^Confirmer : retirer/ }).click();
   await page.locator('.menu-strip').getByRole('button', { name: 'Choisir des recettes' }).waitFor();
   log('Retrait du menu depuis le bandeau « Au menu »');
 

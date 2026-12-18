@@ -25,6 +25,7 @@
     "test:e2e-lot8": "node scripts/e2e-lot8.cjs",
     "test:e2e-lot9": "node scripts/e2e-lot9.cjs",
     "test:e2e-lot11": "node scripts/e2e-lot11.cjs",
+    "test:e2e-lot12": "node scripts/e2e-lot12.cjs",
     "test:a11y": "node scripts/e2e-a11y.cjs"
   },
   "dependencies": {

@@ -118,11 +118,9 @@ const expect = (c, m) => {
   await manager.getByRole('button', { name: 'Enregistrer' }).click();
   await pick('Jardinage');
   await manager.getByRole('button', { name: 'Supprimer cette activité' }).click();
-  await manager.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await manager.locator('option', { hasText: 'Jardinage' }).waitFor({ state: 'detached' });
   await pick('Balade');
   await manager.getByRole('button', { name: 'Supprimer cette activité' }).click();
-  await manager.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await manager.locator('option', { hasText: 'Balade (supprimée)' }).waitFor({ state: 'attached' });
   await pick('Date ❤️');
   await manager.getByLabel('Nom de l’activité').fill('Soirée à deux');

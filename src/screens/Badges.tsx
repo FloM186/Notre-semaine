@@ -8,6 +8,7 @@ import { ConfettiBurst } from '../ui/Confetti';
 import { BadgeIcon, StarIcon } from '../ui/Icons';
 import { initials } from '../ui/kit';
 import { playCelebration } from '../ui/sounds';
+import { vibrate } from '../ui/haptics';
 
 const perfect = (m: Member, items: Parameters<typeof memberProgress>[1]) => {
   const p = memberProgress(m, items);
@@ -43,6 +44,7 @@ export function Celebrations() {
       bannerTimer.current = window.setTimeout(() => setBanner(null), 5000);
       setBurst([...new Set(colors), 'var(--star)', 'var(--accent)'].map(resolveColor));
       playCelebration();
+      vibrate('fete');
     }, 450);
   };
 

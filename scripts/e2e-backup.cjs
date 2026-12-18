@@ -128,7 +128,6 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await tab('Recettes').click();
   await page.locator('.tile', { hasText: 'Omelette aux champignons' }).getByRole('button', { name: /Voir la recette/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Vraiment supprimer ?' }).click();
   await page.getByRole('button', { name: /^Ajouter au menu : .*Omelette aux champignons/ }).waitFor({ state: 'detached' });
   await openFamily();
   await page.getByRole('button', { name: 'Sauvegarder maintenant' }).click();

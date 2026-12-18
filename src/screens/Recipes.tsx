@@ -17,6 +17,8 @@ import {
   rememberAisles,
   removeMenuEntry,
   reorderRecipes,
+  restoreMenuEntry,
+  restoreRecipe,
   saveRecipe,
   updateRecipe,
 } from '../data/actions';
@@ -35,10 +37,10 @@ import { CATALOG_VERSION, DEFAULT_COMPOSE, missingFromCatalog } from '../lib/cat
 import { isPantry, pantryOf } from '../lib/pantry';
 import { compressPhoto } from '../lib/photo';
 import { RECIPE_COLORS, RECIPE_TAGS } from '../lib/seed';
-import type { ComposeGroup, Frequency, Ingredient, Recipe } from '../lib/types';
+import type { ComposeGroup, Frequency, Ingredient, MenuEntry, Recipe } from '../lib/types';
 import { weekNumber } from '../lib/week';
 import { BulbIcon, ChevronRight, CloseIcon, PlusIcon, SearchIcon } from '../ui/Icons';
-import { ConfirmButton, Sheet, Stepper, tint, useToast } from '../ui/kit';
+import { Sheet, Stepper, tint, useToast } from '../ui/kit';
 
 function useLatest<T>(value: T) {
   const ref = useRef(value);
@@ -63,6 +65,24 @@ export function useAddToWeek() {
       },
     });
     return entryId;
+  };
+}
+
+/** Retire du menu, avec « Annuler » : la recette revient avec ses créneaux et ses courses. */
+export function useRemoveFromMenu() {
+  const data = useFamily();
+  const latest = useLatest<FamilyData>(data);
+  const toast = useToast();
+  return (entry: MenuEntry) => {
+    const placed = data.agenda.filter((a) => a.menuEntryId === entry.id);
+    removeMenuEntry(data.shop, entry, data.agenda, data.menu);
+    toast(`${entry.recipeName} retiré du menu · courses mises à jour`, {
+      label: 'Annuler',
+      run: () => {
+        const d = latest.current;
+        restoreMenuEntry(d.shop, d.user.uid, entry, placed, d.recipesById.get(entry.recipeId), pantryOf(d.family), d.family.aisleMemory);
+      },
+    });
   };
 }
 
@@ -385,8 +405,9 @@ function FrequencyPicker({ value, onChange }: { value: Frequency; onChange: (f: 
 
 function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; onClose: () => void; onEdit: () => void; onCompose: () => void }) {
   const isCompose = Boolean(recipe.compose?.length);
-  const { menu, week, shop, agenda, fid, recipes, family } = useFamily();
+  const { menu, week, fid, recipes, family } = useFamily();
   const addToWeek = useAddToWeek();
+  const removeFromMenu = useRemoveFromMenu();
   const pantry = pantryOf(family);
   const toast = useToast();
   const base = recipe.servings || 4;
@@ -488,15 +509,9 @@ function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; o
                 <div style={{ fontWeight: 800 }}>Au menu cette semaine</div>
                 <div className="sub">{e.detail ?? `Pour ${e.servings} personne${e.servings > 1 ? 's' : ''}`}</div>
               </div>
-              <ConfirmButton
-                className="btn"
-                label="Retirer"
-                confirmLabel="Confirmer"
-                onConfirm={() => {
-                  removeMenuEntry(shop, e, agenda, menu);
-                  toast('Retiré du menu · courses mises à jour');
-                }}
-              />
+              <button className="btn" aria-label={`Retirer ${recipe.name} du menu`} onClick={() => removeFromMenu(e)}>
+                Retirer
+              </button>
             </div>
           ))}
         </div>
@@ -518,15 +533,16 @@ function RecipeSheet({ recipe, onClose, onEdit, onCompose }: { recipe: Recipe; o
         <button className="btn grow" onClick={onEdit}>
           Modifier
         </button>
-        <ConfirmButton
-          label="Supprimer"
-          confirmLabel="Vraiment supprimer ?"
-          onConfirm={() => {
+        <button
+          className="btn btn-danger"
+          onClick={() => {
             deleteRecipe(fid, recipe.id);
-            toast(`Recette « ${recipe.name} » supprimée`);
+            toast(`Recette « ${recipe.name} » supprimée`, { label: 'Annuler', run: () => restoreRecipe(fid, recipe) });
             onClose();
           }}
-        />
+        >
+          Supprimer
+        </button>
       </div>
     </Sheet>
   );

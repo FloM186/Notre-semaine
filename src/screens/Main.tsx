@@ -42,6 +42,16 @@ function MainScreen() {
   const { week, setWeek, members, agenda, items, fid, me } = useFamily();
   useEffect(() => setLogContext(fid, me.name), [fid, me.name]);
   const [tab, setTab] = useLocalState<Tab>('onglet', 'recettes');
+  // Raccourcis de l'icône (appui long) : « Ajouter aux courses », « Ma semaine ».
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const wanted = q.get('onglet');
+    if (wanted && wanted in TITLES) {
+      setTab(wanted as Tab);
+      if (!q.get('ajout')) window.history.replaceState(null, '', location.pathname);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { ambiance } = usePrefs();
   useEffect(installTapSounds, []);
   const [familyOpen, setFamilyOpen] = useState(false);

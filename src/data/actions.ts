@@ -462,3 +462,57 @@ export function deleteAgendaItem(fid: string, item: Pick<AgendaItem, 'id' | 'wee
 export function placeMeal(fid: string, uid: string, week: string, date: string, slot: Slot, entry: MenuEntry) {
   addAgendaItem(fid, uid, { week, date, slot, kind: 'meal', menuEntryId: entry.id, recipeId: entry.recipeId });
 }
+
+/* ------------------------------------------------------------------ */
+/* « Annuler » : remettre exactement ce qui vient d'être supprimé      */
+/* ------------------------------------------------------------------ */
+
+const withoutId = <T extends { id: string }>(x: T) => {
+  const { id: _id, ...rest } = x;
+  return Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
+};
+
+export function restoreRecipe(fid: string, recipe: Recipe) {
+  run(setDoc(doc(sub(fid, 'recipes'), recipe.id), { ...withoutId(recipe), updatedAt: serverTimestamp() }));
+}
+
+export function restoreItems(fid: string, items: ShoppingItem[]) {
+  if (!items.length) return;
+  const batch = writeBatch(db);
+  items.forEach((i) => batch.set(itemRef(fid, i.id), withoutId(i)));
+  run(batch.commit());
+}
+
+export function restoreAgendaItem(fid: string, item: AgendaItem) {
+  run(setDoc(doc(sub(fid, 'agenda'), item.id), { ...withoutId(item), createdAt: serverTimestamp() }));
+  if (item.kind !== 'meal') markOldWeekChanged(fid, item.week);
+}
+
+/**
+ * Remet au menu une recette retirée par erreur : ses ingrédients repartent dans les courses
+ * (sauf le placard) et elle retrouve ses créneaux dans l'agenda.
+ */
+export function restoreMenuEntry(
+  ctx: ShopCtx,
+  uid: string,
+  entry: MenuEntry,
+  placed: AgendaItem[],
+  recipe: Recipe | undefined,
+  pantry: string[],
+  aisleMemory?: Record<string, string>,
+) {
+  const base: Recipe = recipe ?? { id: entry.recipeId, name: entry.recipeName, tag: '', minutes: null, servings: entry.servings, color: '', ingredients: [], steps: [] };
+  const composed = entry.detail
+    ? {
+        detail: entry.detail,
+        ingredients: entry.detail
+          .split(' · ')
+          .map((o) => parseIngredient(o, aisleMemory))
+          .filter((x): x is Ingredient => x !== null),
+      }
+    : undefined;
+  const { entryId } = addRecipeToWeek(ctx, entry.week, base, entry.servings, composed, pantry);
+  for (const a of placed) {
+    addAgendaItem(ctx.fid, uid, { week: a.week, date: a.date, slot: a.slot, kind: 'meal', menuEntryId: entryId, recipeId: a.recipeId });
+  }
+}

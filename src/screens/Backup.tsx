@@ -155,7 +155,7 @@ export function BackupCard() {
 
       <div className="restore-actions">
         <div style={{ fontWeight: 800, marginTop: 6 }}>Restaurer ou importer</div>
-        <p className="hint">On voit d’abord ce que contient la sauvegarde ; rien n’est supprimé.</p>
+        <p className="hint">On voit d’abord ce que contient la sauvegarde ; rien n’est supprimé.</p>
         {dropboxAvailable && dropbox && (
           <button className="btn" onClick={() => open(() => readDropboxBackup(dropbox.folder))} disabled={busy !== ''}>
             {busy === 'lecture' ? 'Lecture…' : 'Restaurer depuis Dropbox'}

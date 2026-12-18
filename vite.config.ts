@@ -25,6 +25,21 @@ export default defineConfig({
         background_color: '#F5EFE6',
         display: 'standalone',
         orientation: 'portrait',
+        // Appui long sur l'icône de l'appli installée (Chrome Android).
+        shortcuts: [
+          {
+            name: 'Ajouter aux courses',
+            short_name: 'Courses',
+            url: `${base}?onglet=courses&ajout=1`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Ma semaine',
+            short_name: 'Semaine',
+            url: `${base}?onglet=semaine`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

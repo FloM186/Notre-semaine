@@ -107,7 +107,6 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await tab(papa, 'Recettes').click();
   await papa.locator('.tile', { hasText: 'Quiche lorraine' }).getByRole('button', { name: /Voir la recette/ }).click();
   await papa.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
-  await papa.getByRole('dialog').getByRole('button', { name: 'Vraiment supprimer ?' }).click();
   await papa.locator('.tile', { hasText: 'Quiche lorraine' }).waitFor({ state: 'detached' });
   dlg = await settings(papa);
   await dlg.getByLabel('Restaurer depuis un fichier (.zip, .json)').setInputFiles(zipPath);
