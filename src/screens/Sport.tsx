@@ -51,6 +51,7 @@ function MemberCard({ p }: { p: MemberProgress }) {
       <ProgressRow label={label('sport')} done={p.sportDone} planned={p.sportPlanned} quota={quotas.sport} color={color('sport')} />
       <ProgressRow label={label('stretch')} done={p.stretchDone} planned={p.stretchPlanned} quota={quotas.stretch} color={color('stretch')} />
       <ProgressRow label={label('date')} done={p.dateDone} planned={p.datePlanned} quota={quotas.date} color={color('date')} />
+      <ProgressRow label="Petites tâches" done={p.tasksDone} planned={p.tasksPlanned} quota={quotas.tasks} color={activityDef('task', family)?.strong ?? 'var(--muted)'} />
     </div>
   );
 }

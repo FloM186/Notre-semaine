@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { useAutoBackup } from '../data/backup';
 import { BadgeProvider } from '../data/badges';
 import { setLogContext } from '../data/errorlog';
-import { BackupReminder, WhatsNew } from './Notices';
+import { BackupReminder, ShoppingNotice, WhatsNew } from './Notices';
+import { TodayScreen } from './Today';
+import { PrepareWeekSheet } from './Plan';
+import { KidView } from './Kids';
 import { Celebrations } from './Badges';
 import { useFamily } from '../data/store';
 import { familyProgress } from '../lib/stars';
 import { shiftWeek, weekIdOf, weekNumber, weekRangeLabel } from '../lib/week';
-import { BookIcon, CalendarIcon, CartIcon, ChevronLeft, ChevronRight, GearIcon, PulseIcon, StarIcon } from '../ui/Icons';
-import { useLocalState } from '../ui/kit';
+import { BookIcon, CalendarIcon, CartIcon, ChevronLeft, ChevronRight, GearIcon, PulseIcon, StarIcon, SunIcon } from '../ui/Icons';
 import { FamilySheet } from './Family';
 import { RecipesScreen } from './Recipes';
 import { ShoppingScreen, groupRows } from './Shopping';
@@ -20,14 +22,41 @@ import { installTapSounds } from '../ui/sounds';
 import { usePrefs } from '../ui/theme';
 import { WeekScreen } from './Week';
 
-type Tab = 'recettes' | 'semaine' | 'courses' | 'sport';
+type Tab = 'aujourdhui' | 'recettes' | 'semaine' | 'courses' | 'sport';
 
 const TITLES: Record<Tab, string> = {
+  aujourdhui: 'Aujourd’hui',
   recettes: 'Recettes',
   semaine: 'Ma semaine',
   courses: 'Courses',
   sport: 'Activités',
 };
+
+const TAB_KEY = 'onglet';
+
+/**
+ * Onglet affiché : « Aujourd'hui » à chaque lancement de l'appli ; gardé si l'on recharge la page
+ * (mémoire de session). Juste après l'arrivée dans une famille : « Recettes », pour choisir ses repas.
+ */
+function useSessionTab(): [Tab, (t: Tab) => void] {
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      const v = sessionStorage.getItem(TAB_KEY);
+      return v && v in TITLES ? (v as Tab) : 'aujourdhui';
+    } catch {
+      return 'aujourdhui';
+    }
+  });
+  const set = (t: Tab) => {
+    setTab(t);
+    try {
+      sessionStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* stockage indisponible */
+    }
+  };
+  return [tab, set];
+}
 
 export function Main() {
   return (
@@ -41,7 +70,7 @@ export function Main() {
 function MainScreen() {
   const { week, setWeek, members, agenda, items, fid, me } = useFamily();
   useEffect(() => setLogContext(fid, me.name), [fid, me.name]);
-  const [tab, setTab] = useLocalState<Tab>('onglet', 'recettes');
+  const [tab, setTab] = useSessionTab();
   // Raccourcis de l'icône (appui long) : « Ajouter aux courses », « Ma semaine ».
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -55,12 +84,15 @@ function MainScreen() {
   const { ambiance } = usePrefs();
   useEffect(installTapSounds, []);
   const [familyOpen, setFamilyOpen] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [kid, setKid] = useState<string | null>(null);
   const { stars, max } = familyProgress(members, agenda);
   const toBuy = groupRows(items).filter((r) => !r.checked).length;
   const current = weekIdOf(new Date());
   useAutoBackup();
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode; badge?: number }> = [
+    { id: 'aujourdhui', label: 'Accueil', icon: <SunIcon /> },
     { id: 'recettes', label: 'Recettes', icon: <BookIcon /> },
     { id: 'semaine', label: 'Semaine', icon: <CalendarIcon /> },
     { id: 'courses', label: 'Courses', icon: <CartIcon />, badge: toBuy },
@@ -88,7 +120,7 @@ function MainScreen() {
             </button>
           </div>
         </div>
-        {tab !== 'courses' && (
+        {tab !== 'courses' && tab !== 'aujourdhui' && (
           <nav className="week-nav" aria-label="Choix de la semaine">
             <button className="icon-btn" onClick={() => setWeek(shiftWeek(week, -1))} aria-label="Semaine précédente">
               <ChevronLeft />
@@ -109,9 +141,25 @@ function MainScreen() {
 
       <main className="main">
         <BackupReminder />
+        <ShoppingNotice
+          onAdd={() => {
+            setTab('courses');
+            window.setTimeout(() => document.getElementById('new-item')?.focus(), 80);
+          }}
+        />
         <div className="screen" key={tab}>
+        {tab === 'aujourdhui' && (
+          <TodayScreen
+            onGo={setTab}
+            onPrepare={(w) => {
+              setWeek(w);
+              setPreparing(true);
+            }}
+            onKid={setKid}
+          />
+        )}
         {tab === 'recettes' && <RecipesScreen />}
-        {tab === 'semaine' && <WeekScreen onGoRecipes={() => setTab('recettes')} />}
+        {tab === 'semaine' && <WeekScreen onGoRecipes={() => setTab('recettes')} onPrepare={() => setPreparing(true)} />}
         {tab === 'courses' && <ShoppingScreen />}
         {tab === 'sport' && <SportScreen onOpenFamily={() => setFamilyOpen(true)} />}
         </div>
@@ -133,6 +181,8 @@ function MainScreen() {
       </nav>
 
       {familyOpen && <FamilySheet onClose={() => setFamilyOpen(false)} />}
+      {preparing && <PrepareWeekSheet onClose={() => setPreparing(false)} onGo={setTab} />}
+      {kid && <KidView memberId={kid} onClose={() => setKid(null)} />}
       <WhatsNew />
     </div>
   );

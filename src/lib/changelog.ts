@@ -8,6 +8,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-20',
+    date: '20 décembre 2026',
+    title: 'Aujourd’hui',
+    items: [
+      'Nouvel onglet « Accueil » à l’ouverture : repas et activités du jour (à cocher directement), courses, étoiles.',
+      '« Je pars faire les courses » : l’autre téléphone affiche un bandeau pour ajouter ses oublis à temps.',
+      'Le lundi, le bilan de la semaine dernière ; en fin d’année, votre année en chiffres.',
+      '« Préparer la semaine » (accueil ou onglet Semaine) : menu, repas placés, séances, en trois étapes.',
+      'Espace enfants (accueil) : grandes étoiles, « J’ai fini ! » et badges ; objectif de petites tâches dans Réglages.',
+    ],
+  },
+  {
     id: '2026-12-19',
     date: '19 décembre 2026',
     title: 'Plus pratique',

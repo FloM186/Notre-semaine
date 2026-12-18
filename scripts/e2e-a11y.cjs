@@ -88,7 +88,7 @@ async function audit(page, where) {
         },
         [theme, mode],
       );
-      for (const t of ['Recettes', 'Semaine', 'Courses', 'Activités']) {
+      for (const t of ['Accueil', 'Recettes', 'Semaine', 'Courses', 'Activités']) {
         await tab(t).click();
         await audit(p, `${t} · ${theme} · ${mode === 'light' ? 'clair' : 'sombre'}`);
       }

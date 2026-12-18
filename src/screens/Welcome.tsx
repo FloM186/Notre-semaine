@@ -184,6 +184,13 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
       return;
     }
     setBusy(true);
+    // Juste après l'arrivée dans la famille, on ouvre sur les recettes (avant la création :
+    // l'écran principal s'affiche dès que la famille existe).
+    try {
+      sessionStorage.setItem('onglet', 'recettes');
+    } catch {
+      /* stockage indisponible */
+    }
     try {
       if (mode === 'create') await createFamily(user, familyName.trim() || 'Notre famille', myName.trim(), samples);
       else await joinFamily(user, code, myName.trim());

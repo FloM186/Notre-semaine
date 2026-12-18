@@ -7,6 +7,8 @@ export interface Counters {
   sport: number;
   stretch: number;
   date: number;
+  /** Petites tâches faites (absent dans les anciens résumés). */
+  tasks?: number;
   /** Semaines où tous les objectifs ont été atteints. */
   perfect: number;
   /** Semaines parfaites d'affilée en cours, et meilleure série. */
@@ -46,6 +48,7 @@ interface WeekResult {
   sport: number;
   stretch: number;
   date: number;
+  tasks: number;
   /** null : pas d'objectif cette semaine-là. */
   perfect: boolean | null;
 }
@@ -56,12 +59,13 @@ function weekResult(member: Member, items: AgendaItem[]): WeekResult {
     sport: p.sportDone,
     stretch: p.stretchDone,
     date: p.dateDone,
+    tasks: p.tasksDone,
     perfect: p.maxStars > 0 ? p.stars === p.maxStars : null,
   };
 }
 
 function addWeek(c: Counters, w: WeekResult): Counters {
-  const next = { ...c, sport: c.sport + w.sport, stretch: c.stretch + w.stretch, date: c.date + w.date };
+  const next = { ...c, sport: c.sport + w.sport, stretch: c.stretch + w.stretch, date: c.date + w.date, tasks: (c.tasks ?? 0) + w.tasks };
   if (w.perfect === true) {
     next.perfect += 1;
     next.streak += 1;
@@ -132,20 +136,22 @@ export interface BadgeDef {
   id: string;
   label: string;
   /** Petit dessin du badge. */
-  icon: 'star' | 'crown' | 'flame' | 'run' | 'leaf' | 'heart' | 'trophy';
+  icon: 'star' | 'crown' | 'flame' | 'run' | 'leaf' | 'heart' | 'trophy' | 'broom';
   goal: number;
   value: (c: Counters) => number;
   /** Ne concerne que les personnes qui ont cet objectif (ou l'ont déjà pratiqué). */
-  kind?: 'sport' | 'stretch' | 'date';
+  kind?: 'sport' | 'stretch' | 'date' | 'tasks';
 }
 
 export const BADGES: BadgeDef[] = [
-  { id: 'etoile-1', label: 'Première étoile', icon: 'star', goal: 1, value: (c) => c.sport + c.stretch + c.date },
+  { id: 'etoile-1', label: 'Première étoile', icon: 'star', goal: 1, value: (c) => c.sport + c.stretch + c.date + (c.tasks ?? 0) },
   { id: 'parfaite-1', label: 'Semaine parfaite', icon: 'crown', goal: 1, value: (c) => c.perfect },
   { id: 'serie-3', label: '3 semaines parfaites d’affilée', icon: 'flame', goal: 3, value: (c) => c.best },
   { id: 'sport-10', label: '10 séances de sport', icon: 'run', goal: 10, value: (c) => c.sport, kind: 'sport' },
   { id: 'etirements-10', label: '10 séances d’étirements', icon: 'leaf', goal: 10, value: (c) => c.stretch, kind: 'stretch' },
   { id: 'date-5', label: '5 dates', icon: 'heart', goal: 5, value: (c) => c.date, kind: 'date' },
+  { id: 'taches-10', label: '10 petites tâches', icon: 'broom', goal: 10, value: (c) => c.tasks ?? 0, kind: 'tasks' },
+  { id: 'taches-50', label: '50 petites tâches', icon: 'broom', goal: 50, value: (c) => c.tasks ?? 0, kind: 'tasks' },
   { id: 'parfaite-10', label: '10 semaines parfaites', icon: 'trophy', goal: 10, value: (c) => c.perfect },
   { id: 'sport-50', label: '50 séances de sport', icon: 'run', goal: 50, value: (c) => c.sport, kind: 'sport' },
   { id: 'serie-8', label: '2 mois parfaits d’affilée', icon: 'flame', goal: 8, value: (c) => c.best },
@@ -165,9 +171,9 @@ export interface BadgeState {
 /** Badges qui concernent une personne, obtenus ou en cours. */
 export function badgesOf(member: Member, c: Counters, stored: Record<string, string> = {}): BadgeState[] {
   const q = member.quotas ?? { sport: 0, stretch: 0 };
-  const quota = { sport: q.sport ?? 0, stretch: q.stretch ?? 0, date: q.date ?? (member.uid ? 1 : 0) };
-  const anyQuota = quota.sport + quota.stretch + quota.date > 0;
-  return BADGES.filter((b) => (b.kind ? quota[b.kind] > 0 || c[b.kind] > 0 : anyQuota || b.value(c) > 0)).map((def) => {
+  const quota = { sport: q.sport ?? 0, stretch: q.stretch ?? 0, date: q.date ?? (member.uid ? 1 : 0), tasks: q.tasks ?? 0 };
+  const anyQuota = quota.sport + quota.stretch + quota.date + quota.tasks > 0;
+  return BADGES.filter((b) => (b.kind ? quota[b.kind] > 0 || (c[b.kind] ?? 0) > 0 : anyQuota || b.value(c) > 0)).map((def) => {
     const value = def.value(c);
     return { def, value: Math.min(value, def.goal), earned: Boolean(stored[def.id]) || value >= def.goal };
   });

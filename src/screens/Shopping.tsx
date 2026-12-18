@@ -1,6 +1,7 @@
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addManualItem, deleteItems, restoreItems, setItemChecked, updateItem } from '../data/actions';
+import { startShopping, stopShopping } from '../data/session';
 import { useFamily } from '../data/store';
 import { db } from '../firebase';
 import { frequentItems, suggestItems, type HistoryEntry } from '../lib/suggest';
@@ -221,14 +222,20 @@ function ShopRow({
 }
 
 export function ShoppingScreen() {
-  const { items, shop, fid, user, family, recipes } = useFamily();
+  const { items, shop, fid, user, family, recipes, me } = useFamily();
   const toast = useToast();
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const history = useShoppingHistory(fid);
   const [editing, setEditing] = useState<Row | null>(null);
   const [showQty, setShowQty] = useShowQty();
-  const [store, setStore] = useStoreMode();
+  const [store, setStoreMode] = useStoreMode();
+  // Le mode magasin prévient l'autre téléphone (« Florian fait les courses »).
+  const setStore = (v: boolean) => {
+    setStoreMode(v);
+    if (v) startShopping(fid, user.uid, me.name);
+    else stopShopping(fid, user.uid);
+  };
   const [basketOpen, setBasketOpen] = useState(false);
   useWakeLock(store);
 

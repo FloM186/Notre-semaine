@@ -29,8 +29,8 @@ describe('résumé des badges', () => {
     ];
     const s = foldWeeks(emptySummary(), [papa, maman], items, '2026-W50');
     expect(s.through).toBe('2026-W50');
-    expect(s.members.p).toEqual({ sport: 4, stretch: 0, date: 0, perfect: 2, streak: 1, best: 1 });
-    expect(s.members.m).toEqual({ sport: 1, stretch: 0, date: 0, perfect: 1, streak: 0, best: 1 });
+    expect(s.members.p).toEqual({ sport: 4, stretch: 0, date: 0, tasks: 0, perfect: 2, streak: 1, best: 1 });
+    expect(s.members.m).toEqual({ sport: 1, stretch: 0, date: 0, tasks: 0, perfect: 1, streak: 0, best: 1 });
     expect(s.family).toBe(1);
   });
 
@@ -61,6 +61,19 @@ describe('résumé des badges', () => {
     expect(live).toMatchObject({ sport: 4, perfect: 2, streak: 1, best: 1 });
     expect(liveCounters(s, papa, [[sport('2026-W51', 'p'), sport('2026-W51', 'p')], []])).toMatchObject({ streak: 2, best: 2 });
     expect(liveFamily(s, [papa], [[sport('2026-W51', 'p')], [sport('2026-W52', 'p'), sport('2026-W52', 'p')]])).toBe(2);
+  });
+});
+
+describe('petites tâches (enfants)', () => {
+  const lina: Member = { id: 'k', name: 'Lina', color: '#222', uid: null, quotas: { sport: 0, stretch: 0, date: 0, tasks: 2 } };
+  it('comptent pour les étoiles et les badges de l’enfant', () => {
+    const task = (memberId: string, done = true): AgendaItem => ({ id: `t${++n}`, week: '2026-W50', date: '2026-12-08', slot: 'soir', kind: 'task', text: 'Ranger', memberId, done });
+    const s = foldWeeks(emptySummary(), [lina, papa], [task('k'), task('k'), task('k'), task('p'), task('k', false)], '2026-W50');
+    expect(s.members.k).toMatchObject({ tasks: 3, perfect: 1 });
+    expect(s.weeks?.['2026-W50']).toEqual({ k: 2, p: 0 });
+    const ids = badgesOf(lina, s.members.k).map((b) => b.def.id);
+    expect(ids).toContain('taches-10');
+    expect(ids).not.toContain('sport-10');
   });
 });
 

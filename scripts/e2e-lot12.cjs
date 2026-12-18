@@ -210,7 +210,7 @@ const stubs = () => {
       return out;
     });
   const problems = [];
-  for (const t2 of ['Recettes', 'Semaine', 'Courses', 'Activités']) {
+  for (const t2 of ['Accueil', 'Recettes', 'Semaine', 'Courses', 'Activités']) {
     await tab(t2).click();
     await p.waitForTimeout(300);
     await scale();
@@ -220,7 +220,7 @@ const stubs = () => {
     await p.reload();
   }
   expect(problems.length === 0, `débordements à 130 % :\n  ${problems.join('\n  ')}`);
-  log('Texte agrandi à 130 % : aucun débordement sur les quatre onglets');
+  log('Texte agrandi à 130 % : aucun débordement sur les cinq onglets');
 
   expect(errors.length === 0, `erreurs JS : ${errors.join(' | ')}`);
   log('Aucune erreur JavaScript');

@@ -60,6 +60,8 @@ export interface Quotas {
   stretch: number;
   /** Absent sur les anciens profils : 1 pour un compte, 0 pour un enfant. */
   date?: number;
+  /** Petites tâches (ranger, mettre la table…), surtout pour les enfants. Absent : 0. */
+  tasks?: number;
 }
 
 /** Réglages d'une activité de base (« Date », « Balade »…) : nom, couleur, masquée. */

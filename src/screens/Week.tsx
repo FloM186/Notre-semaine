@@ -41,7 +41,7 @@ export function itemColor(item: AgendaItem, data: Data): string {
 /* Écran                                                               */
 /* ------------------------------------------------------------------ */
 
-export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
+export function WeekScreen({ onGoRecipes, onPrepare }: { onGoRecipes: () => void; onPrepare: () => void }) {
   const data = useFamily();
   const { week, agenda, menu } = data;
   const days = weekDays(week);
@@ -65,6 +65,9 @@ export function WeekScreen({ onGoRecipes }: { onGoRecipes: () => void }) {
 
   return (
     <div className="stack" style={{ gap: 8 }}>
+      <button className="btn btn-small prepare-btn" onClick={onPrepare}>
+        Préparer la semaine (menu, repas, séances)
+      </button>
       <div className="menu-strip" aria-label="Au menu cette semaine">
         <span className="menu-strip-label">
           Au menu

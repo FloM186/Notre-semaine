@@ -187,6 +187,7 @@ export function weekToMarkdown(
         q.sport ? `sport ${p.sportDone}/${q.sport}` : '',
         q.stretch ? `étirements ${p.stretchDone}/${q.stretch}` : '',
         q.date ? `dates ${p.dateDone}/${q.date}` : '',
+        q.tasks ? `petites tâches ${p.tasksDone}/${q.tasks}` : '',
       ].filter(Boolean);
       lines.push(`- ${p.member.name} : ${'★'.repeat(p.stars)}${'☆'.repeat(p.maxStars - p.stars)} (${p.stars}/${p.maxStars}) · ${parts.join(', ')}`);
     }

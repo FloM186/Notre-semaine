@@ -391,7 +391,7 @@ input[type='radio'] {
   background: var(--surface);
   border-top: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
 }
@@ -3146,4 +3146,356 @@ input[type='radio'] {
   font-size: 20px;
   font-weight: 800;
   outline: none;
+}
+
+/* ---------- Lot 13 : Aujourd'hui, bilans ---------- */
+
+.today-date {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.today-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.today-list li {
+  display: grid;
+  grid-template-columns: 14px 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  text-align: left;
+}
+
+.today-list .dot {
+  margin: 0;
+}
+
+.today-label,
+.today-list strong {
+  min-width: 0;
+  font-weight: 700;
+  justify-self: start;
+}
+
+.today-stars,
+.year-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.year-card {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.avatar-small {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
+.recap {
+  border: 2px solid var(--star);
+}
+
+.recap-big {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.recap-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.year-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+
+.year-stat strong {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.year-stat span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.shopping-notice {
+  background: var(--star);
+  color: var(--star-ink, #2a1d05);
+}
+
+/* ---------- Lot 14 : préparer la semaine ---------- */
+
+.prepare-btn {
+  align-self: flex-start;
+}
+
+.prepare-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.prepare-card.highlight {
+  border: 2px solid var(--accent);
+}
+
+.steps-bar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.steps-bar li {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 6px 4px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  color: var(--muted);
+}
+
+.steps-bar li[aria-current='step'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.steps-bar li.done {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.plan-chip {
+  border-color: transparent;
+}
+
+.plan-chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.plan-chip:disabled {
+  opacity: 0.75;
+}
+
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -18px -24px;
+  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line-soft);
+}
+
+/* ---------- Lot 15 : espace enfants ---------- */
+
+.kid-open {
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 17px;
+}
+
+.kid-view {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  max-width: 560px;
+  margin: 0 auto;
+  overflow-y: auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: color-mix(in oklch, var(--kid) 22%, var(--bg));
+  color: var(--ink);
+}
+
+.kid-top {
+  display: flex;
+}
+
+.kid-hello {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kid-hello h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.kid-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 30px;
+}
+
+.kid-card {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.kid-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.kid-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.kid-cheer {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent-text);
+  min-height: 1px;
+}
+
+.kid-empty {
+  margin: 0;
+  font-size: 18px;
+}
+
+.kid-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: color-mix(in oklch, var(--kid) 14%, var(--surface));
+}
+
+.kid-task-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.kid-task.done .kid-task-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.kid-done {
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kid-done[aria-pressed='true'] {
+  background: var(--ok);
+  color: var(--surface);
+}
+
+.kid-later,
+.kid-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.kid-badges li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+}
+
+.kid-badge-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--star);
+  color: var(--star-ink, #3a2a06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }

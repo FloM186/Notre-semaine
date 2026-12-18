@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { describeBackup, runDropboxBackup, useBackupStatus } from '../data/backup';
 import { getDropbox } from '../data/dropbox';
+import { sinceLabel, useShoppingSession } from '../data/session';
 import { useFamily } from '../data/store';
 import { CHANGELOG, SEEN_KEY, unseenEntries, type ChangeEntry } from '../lib/changelog';
 import { Sheet, useToast } from '../ui/kit';
@@ -116,5 +117,27 @@ export function WhatsNew() {
         C’est noté
       </button>
     </Sheet>
+  );
+}
+
+/** Bandeau chez les autres quand quelqu'un est en magasin : c'est le moment d'ajouter ses oublis. */
+export function ShoppingNotice({ onAdd }: { onAdd: () => void }) {
+  const { fid, user } = useFamily();
+  const session = useShoppingSession(fid);
+  if (!session || session.uid === user.uid) return null;
+  return (
+    <div className="notice shopping-notice" role="status">
+      <div className="notice-text">
+        <strong>
+          🛒 {session.name} fait les courses {sinceLabel(session.at)}.
+        </strong>{' '}
+        Un oubli ? Ajoutez-le vite à la liste.
+      </div>
+      <div className="notice-actions">
+        <button className="btn btn-small btn-primary" onClick={onAdd}>
+          Ajouter un article
+        </button>
+      </div>
+    </div>
   );
 }

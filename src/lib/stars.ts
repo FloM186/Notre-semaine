@@ -9,6 +9,8 @@ export interface MemberProgress {
   stretchPlanned: number;
   dateDone: number;
   datePlanned: number;
+  tasksDone: number;
+  tasksPlanned: number;
   stars: number;
   maxStars: number;
 }
@@ -16,7 +18,7 @@ export interface MemberProgress {
 /** Objectifs de la semaine ; les anciens profils n'ont pas d'objectif « date » : 1 pour un compte, 0 pour un enfant. */
 export function quotasOf(member: Member): Required<Quotas> {
   const q = member.quotas ?? { sport: 0, stretch: 0 };
-  return { sport: q.sport ?? 0, stretch: q.stretch ?? 0, date: q.date ?? (member.uid ? 1 : 0) };
+  return { sport: q.sport ?? 0, stretch: q.stretch ?? 0, date: q.date ?? (member.uid ? 1 : 0), tasks: q.tasks ?? 0 };
 }
 
 /**
@@ -26,13 +28,15 @@ export function quotasOf(member: Member): Required<Quotas> {
  */
 export function memberProgress(member: Member, items: AgendaItem[]): MemberProgress {
   const q = quotasOf(member);
-  const count = (kind: 'sport' | 'stretch' | 'date', done: boolean) =>
+  const count = (kind: 'sport' | 'stretch' | 'date' | 'task', done: boolean) =>
     items.filter(
       (i) => i.kind === kind && Boolean(i.done) === done && (i.memberId === member.id || (kind === 'date' && !i.memberId)),
     ).length;
   const sportDone = count('sport', true);
   const stretchDone = count('stretch', true);
   const dateDone = count('date', true);
+  // Petites tâches : seulement celles confiées à la personne.
+  const tasksDone = q.tasks ? count('task', true) : 0;
   return {
     member,
     quotas: q,
@@ -42,8 +46,10 @@ export function memberProgress(member: Member, items: AgendaItem[]): MemberProgr
     stretchPlanned: count('stretch', false),
     dateDone,
     datePlanned: count('date', false),
-    stars: Math.min(sportDone, q.sport) + Math.min(stretchDone, q.stretch) + Math.min(dateDone, q.date),
-    maxStars: q.sport + q.stretch + q.date,
+    tasksDone,
+    tasksPlanned: q.tasks ? count('task', false) : 0,
+    stars: Math.min(sportDone, q.sport) + Math.min(stretchDone, q.stretch) + Math.min(dateDone, q.date) + Math.min(tasksDone, q.tasks),
+    maxStars: q.sport + q.stretch + q.date + q.tasks,
   };
 }
 
