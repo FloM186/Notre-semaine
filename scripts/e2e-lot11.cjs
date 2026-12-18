@@ -97,8 +97,9 @@ const owner = { Authorization: 'Bearer owner', 'Content-Type': 'application/json
   await list.getByText('Test du journal', { exact: true }).waitFor();
   await list.getByText('Test du journal (promesse)').waitFor();
   const meta = await list.locator('li', { hasText: 'Test du journal' }).first().locator('.sub').innerText();
-  expect(meta.includes('Papa') && meta.includes('version dev'), `détails : ${meta}`);
-  await dlg.getByText(/^Version dev du \d\d\/\d\d\/\d{4}/).waitFor();
+  // Version : « dev » en local, début du numéro de commit sur GitHub.
+  expect(meta.includes('Papa') && /version (dev|[0-9a-f]{7})/.test(meta), `détails : ${meta}`);
+  await dlg.getByText(/^Version (dev|[0-9a-f]{7}) du \d\d\/\d\d\/\d{4}/).waitFor();
   if (SHOTS) {
     await list.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${SHOTS}/112-journal.png` });
