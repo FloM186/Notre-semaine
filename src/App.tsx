@@ -3,14 +3,17 @@ import { FamilyProvider, useAuthUser, useFamilyId } from './data/store';
 import { isConfigured } from './firebase';
 import { Main } from './screens/Main';
 import { AccessDenied, Login, Onboarding, SetupMissing, Splash } from './screens/Welcome';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { ToastProvider } from './ui/kit';
 
 export default function App() {
   if (!isConfigured) return <SetupMissing />;
   return (
-    <ToastProvider>
-      <AuthGate />
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <AuthGate />
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 

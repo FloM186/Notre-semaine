@@ -19,8 +19,12 @@ export interface Counters {
  * terminées depuis la dernière fois (pas tout l'historique à chaque ouverture).
  */
 export interface BadgeSummary {
+  /** Format du résumé : un résumé plus ancien est recalculé une fois. */
+  version?: number;
   /** Dernière semaine terminée prise en compte. */
   through: string | null;
+  /** Étoiles de chacun, semaine par semaine (pour le graphique, sans relire l'agenda). */
+  weeks?: Record<string, Record<string, number>>;
   members: Record<string, Counters>;
   /** Semaines parfaites pour toute la famille. */
   family: number;
@@ -30,8 +34,12 @@ export interface BadgeSummary {
 
 export const EMPTY_COUNTERS: Counters = { sport: 0, stretch: 0, date: 0, perfect: 0, streak: 0, best: 0 };
 
+export const SUMMARY_VERSION = 2;
+/** Semaines gardées pour le graphique (6 mois affichés au plus). */
+const KEEP_WEEKS = 60;
+
 export function emptySummary(): BadgeSummary {
-  return { through: null, members: {}, family: 0, earned: {} };
+  return { version: SUMMARY_VERSION, through: null, members: {}, family: 0, earned: {}, weeks: {} };
 }
 
 interface WeekResult {
@@ -83,22 +91,37 @@ export function foldWeeks(summary: BadgeSummary, members: Member[], items: Agend
   if (!start || start > lastClosed) return { ...summary, through: summary.through ?? lastClosed };
   const byWeek = new Map<string, AgendaItem[]>();
   items.forEach((i) => byWeek.set(i.week, [...(byWeek.get(i.week) ?? []), i]));
-  const next: BadgeSummary = { ...summary, members: { ...summary.members }, through: lastClosed };
+  const next: BadgeSummary = { ...summary, members: { ...summary.members }, weeks: { ...summary.weeks }, through: lastClosed };
   for (const w of weekRange(start, lastClosed)) {
     const list = byWeek.get(w) ?? [];
-    for (const m of members) next.members[m.id] = addWeek(next.members[m.id] ?? EMPTY_COUNTERS, weekResult(m, list));
+    const stars: Record<string, number> = {};
+    for (const m of members) {
+      next.members[m.id] = addWeek(next.members[m.id] ?? EMPTY_COUNTERS, weekResult(m, list));
+      stars[m.id] = memberProgress(m, list).stars;
+    }
+    next.weeks![w] = stars;
     if (familyPerfect(members, list)) next.family += 1;
   }
+  const keep = Object.keys(next.weeks!).sort().slice(-KEEP_WEEKS);
+  next.weeks = Object.fromEntries(keep.map((w) => [w, next.weeks![w]]));
   return next;
 }
 
-/** Compteurs à jour, semaine en cours comprise (elle compte dès qu'une séance est faite). */
-export function liveCounters(summary: BadgeSummary, member: Member, current: AgendaItem[]): Counters {
-  return addWeek(summary.members[member.id] ?? EMPTY_COUNTERS, weekResult(member, current));
+/**
+ * Compteurs à jour : le résumé, plus les semaines récentes encore lues en direct
+ * (la semaine dernière, qu'on complète souvent le lundi, et la semaine en cours).
+ */
+export function liveCounters(summary: BadgeSummary, member: Member, recent: AgendaItem[][]): Counters {
+  return recent.reduce((c, items, i) => {
+    const w = weekResult(member, items);
+    // La semaine en cours n'est pas finie : pas encore parfaite ne casse pas la série.
+    if (i === recent.length - 1 && w.perfect === false) w.perfect = null;
+    return addWeek(c, w);
+  }, summary.members[member.id] ?? EMPTY_COUNTERS);
 }
 
-export function liveFamily(summary: BadgeSummary, members: Member[], current: AgendaItem[]): number {
-  return summary.family + (familyPerfect(members, current) ? 1 : 0);
+export function liveFamily(summary: BadgeSummary, members: Member[], recent: AgendaItem[][]): number {
+  return summary.family + recent.filter((items) => familyPerfect(members, items)).length;
 }
 
 /* ------------------------------------------------------------------ */

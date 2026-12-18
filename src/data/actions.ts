@@ -17,6 +17,7 @@ import {
 import { db } from '../firebase';
 import { aggregateIngredients, normalizeName, parseIngredient, type AggregatedIngredient } from '../lib/ingredients';
 import { isPantry } from '../lib/pantry';
+import { shiftWeek, weekIdOf } from '../lib/week';
 import { MEMBER_COLORS, seedRecipes } from '../lib/seed';
 import type {
   ActivityOverride,
@@ -427,23 +428,35 @@ export function removeMenuEntry(ctx: ShopCtx, entry: MenuEntry, agenda: AgendaIt
 /* Agenda                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Une semaine ancienne (avant la semaine dernière) a changé : le résumé des badges et du graphique
+ * sera recalculé (rare : on modifie surtout la semaine en cours et la précédente).
+ */
+export function markOldWeekChanged(fid: string, week: string) {
+  if (week > shiftWeek(weekIdOf(new Date()), -2)) return;
+  run(setDoc(doc(db, 'families', fid, 'meta', 'badges'), { stale: serverTimestamp() }, { merge: true }));
+}
+
 export function addAgendaItem(fid: string, uid: string, item: Omit<AgendaItem, 'id'>) {
   const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined));
   run(setDoc(doc(sub(fid, 'agenda')), { ...clean, createdAt: serverTimestamp(), createdBy: uid }));
+  if (item.kind !== 'meal') markOldWeekChanged(fid, item.week);
 }
 
-export function setAgendaDone(fid: string, id: string, done: boolean) {
-  run(updateDoc(doc(sub(fid, 'agenda'), id), { done }));
+export function setAgendaDone(fid: string, item: Pick<AgendaItem, 'id' | 'week'>, done: boolean) {
+  run(updateDoc(doc(sub(fid, 'agenda'), item.id), { done }));
+  markOldWeekChanged(fid, item.week);
 }
 
 export function setAgendaNote(fid: string, id: string, note: string) {
   run(updateDoc(doc(sub(fid, 'agenda'), id), { note: note.trim() ? note.trim() : deleteField() }));
 }
 
-export function deleteAgendaItem(fid: string, id: string) {
+export function deleteAgendaItem(fid: string, item: Pick<AgendaItem, 'id' | 'week' | 'kind'>) {
   const batch = writeBatch(db);
-  batch.delete(doc(sub(fid, 'agenda'), id));
+  batch.delete(doc(sub(fid, 'agenda'), item.id));
   run(batch.commit());
+  if (item.kind !== 'meal') markOldWeekChanged(fid, item.week);
 }
 
 export function placeMeal(fid: string, uid: string, week: string, date: string, slot: Slot, entry: MenuEntry) {

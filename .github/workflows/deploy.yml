@@ -1,13 +1,15 @@
-# Publie l'appli sur GitHub Pages à chaque envoi sur la branche main.
+# Teste puis publie l'appli sur GitHub Pages à chaque envoi sur la branche main.
+# Une demande de modification (pull request, par exemple de Dependabot) est seulement testée.
 # Réglages à faire une fois dans le dépôt GitHub :
 #   Settings > Pages > Source : « GitHub Actions »
 #   Settings > Secrets and variables > Actions > onglet Variables : les 5 variables VITE_FIREBASE_*
 #   (et VITE_DROPBOX_APP_KEY pour la sauvegarde Dropbox)
-name: Déploiement GitHub Pages
+name: Tests et déploiement
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,11 +43,39 @@ jobs:
           VITE_DROPBOX_APP_KEY: ${{ vars.VITE_DROPBOX_APP_KEY }}
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
         with:
           path: dist
 
+  # Règles de sécurité et scénarios sur deux téléphones simulés, en trois groupes parallèles.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - rules e2e e2e-backup e2e-v12 e2e-lot1
+          - e2e-lot2 e2e-lot5 e2e-lot6 e2e-lot7a e2e-lot11
+          - e2e-lot7b e2e-lot8 e2e-lot9 e2e-a11y
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm install -g firebase-tools@15 playwright@1.63.0
+      - run: playwright install --with-deps chromium
+      - name: Scénarios
+        run: firebase emulators:exec --only auth,firestore --project demo-famille "bash scripts/ci-e2e.sh ${{ matrix.group }}"
+
   deploy:
-    needs: build
+    if: github.event_name != 'pull_request'
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

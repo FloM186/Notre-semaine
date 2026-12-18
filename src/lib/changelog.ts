@@ -1,0 +1,42 @@
+/** Nouveautés montrées une fois après une mise à jour (la plus récente en premier). */
+export interface ChangeEntry {
+  id: string;
+  date: string;
+  title: string;
+  items: string[];
+}
+
+export const CHANGELOG: ChangeEntry[] = [
+  {
+    id: '2026-12-18',
+    date: '18 décembre 2026',
+    title: 'Plus fiable',
+    items: [
+      'Le graphique des étoiles s’affiche plus vite et use moins le quota gratuit.',
+      'Un rappel quand la dernière sauvegarde Dropbox a plus de 7 jours.',
+      'Les erreurs éventuelles sont notées : Réglages, « Journal d’erreurs ».',
+      'Cette fenêtre « Quoi de neuf », après chaque mise à jour.',
+    ],
+  },
+  {
+    id: '2026-12-16',
+    date: '16 décembre 2026',
+    title: 'Placard, badges et restauration',
+    items: [
+      'Placard : sel, huile, épices… ne partent plus dans les courses (liste dans Réglages).',
+      'Bouton « Quantités » dans les courses.',
+      'Badges, et une fête quand les objectifs de la semaine sont atteints.',
+      'Restaurer une sauvegarde, importer des recettes écrites dans Obsidian.',
+      'Thème Noël : des grelots à chaque bouton.',
+    ],
+  },
+];
+
+export const SEEN_KEY = 'nouveautes-vues';
+
+/** Nouveautés pas encore vues sur ce téléphone (les deux dernières si l'on ne sait pas). */
+export function unseenEntries(seen: string | null): ChangeEntry[] {
+  if (seen === CHANGELOG[0].id) return [];
+  const i = seen ? CHANGELOG.findIndex((e) => e.id === seen) : -1;
+  return i === -1 ? CHANGELOG.slice(0, 2) : CHANGELOG.slice(0, i);
+}

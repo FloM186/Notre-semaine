@@ -1,7 +1,8 @@
 import type { User } from 'firebase/auth';
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createFamily, joinFamily, normalizeCode } from '../data/actions';
+import { markChangelogSeen } from './Notices';
 import { auth, emulatorHost, projectId, useEmulators } from '../firebase';
 import { GoogleIcon } from '../ui/Icons';
 
@@ -163,6 +164,8 @@ export function AccessDenied({ user }: { user: User }) {
 }
 
 export function Onboarding({ user, notice }: { user: User; notice?: string }) {
+  // Nouvelle arrivée : pas de « Quoi de neuf » sur ce qui existait déjà.
+  useEffect(markChangelogSeen, []);
   const firstName = (user.displayName ?? '').split(' ')[0] || (user.email ?? '').split('@')[0];
   const initialCode = new URLSearchParams(location.search).get('rejoindre') ?? '';
   const [mode, setMode] = useState<'create' | 'join'>(initialCode ? 'join' : 'create');

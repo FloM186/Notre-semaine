@@ -110,8 +110,18 @@ npm run test:e2e-lot7a    # thèmes Noël et Hiver : palette, guirlande, neige, 
 npm run test:e2e-lot7b    # thèmes Printemps, Pâques, Été, Halloween : décors, sons par thème, son de bouton
 npm run test:e2e-lot8     # placard, quantités dans les courses, retrait d'un membre, aide « Accès réservé »
 npm run test:e2e-lot9     # fêtes et badges (deux téléphones), restauration (fichier, Dropbox simulé), import de notes Obsidian
+npm run test:e2e-lot11    # « Quoi de neuf », rappel de sauvegarde, journal d'erreurs, version
 npm run test:a11y         # contrôle d'accessibilité automatique (axe-core, WCAG 2.1 AA) : chaque écran, chaque thème, clair et sombre
 ```
+
+### Fiabilité
+
+- **Tests avant chaque publication** : sur GitHub, chaque envoi sur `main` lance les tests unitaires, les tests des règles de sécurité et tous les scénarios ci-dessus (trois groupes en parallèle, environ 5 minutes). L'appli n'est publiée que si tout est vert. Une demande de modification (pull request) est seulement testée.
+- **Dependabot** propose une fois par mois les mises à jour des dépendances, regroupées. On fusionne la demande quand ses tests sont verts.
+- **Journal d'erreurs** : une erreur sur un téléphone de la famille est notée dans Firestore (`families/{id}/erreurs`, 10 au plus par ouverture) et visible dans Réglages, avec la personne, le modèle de téléphone et la version. Un écran « Oups » remplace l'écran blanc.
+- **Rappel de sauvegarde** quand la dernière sauvegarde Dropbox a plus de 7 jours.
+- **« Quoi de neuf »** après chaque mise à jour (`src/lib/changelog.ts` : ajouter une entrée en tête à chaque lot).
+- **Offre gratuite Spark de Firebase** : à garder, sans carte bancaire. En cas de dépassement des quotas (50 000 lectures et 20 000 écritures par jour), l'appli est bloquée jusqu'au lendemain, mais aucune facture n'est possible. Le graphique et les badges se lisent dans un résumé (`meta/badges`) pour ménager ce quota.
 
 ## Organisation du code
 
@@ -136,7 +146,8 @@ families/{id}/agenda/{id}            → élément placé dans un créneau (repa
 families/{id}/shopping/{article}     → un document par article : les quantités s'additionnent de façon atomique
 families/{id}/meta/backup            → date, auteur et nombre de notes de la dernière sauvegarde Dropbox
 families/{id}/meta/historique        → articles ajoutés à la main (nombre de fois, dernière fois), pour les suggestions
-families/{id}/meta/badges            → compteurs des semaines terminées (séances, semaines parfaites, séries) et badges obtenus
+families/{id}/meta/badges            → compteurs des semaines terminées (séances, semaines parfaites, séries), étoiles par semaine et badges obtenus
+families/{id}/erreurs/{id}           → journal d'erreurs des téléphones (lisible dans Réglages)
 config/acces                         → adresses Google autorisées (créé dans la console, puis géré depuis l'appli)
 ```
 

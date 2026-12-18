@@ -20,7 +20,7 @@ const perfect = (m: Member, items: Parameters<typeof memberProgress>[1]) => {
  */
 export function Celebrations() {
   const { fid, members } = useFamily();
-  const { summary, current, currentWeek } = useBadges();
+  const { summary, current, previous, currentWeek, ready } = useBadges();
   const [burst, setBurst] = useState<string[] | null>(null);
   // Bannière à part (et non le message habituel en bas) : elle ne remplace ni n'est remplacée par un autre message.
   const [banner, setBanner] = useState<{ id: number; text: string } | null>(null);
@@ -48,7 +48,7 @@ export function Celebrations() {
 
   // Semaine parfaite : seulement au passage, pas à l'ouverture de l'appli.
   useEffect(() => {
-    if (!summary) return;
+    if (!ready) return;
     const now = new Map(members.map((m) => [m.id, perfect(m, current)]));
     const before = wasPerfect.current;
     wasPerfect.current = now;
@@ -57,14 +57,14 @@ export function Celebrations() {
       if (now.get(m.id) && before.get(m.id) === false) celebrate(`Bravo ${m.name} : objectifs de la semaine atteints !`, m.color);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, members, summary !== null]);
+  }, [current, members, ready]);
 
   // Nouveaux badges (personnes, puis famille).
   useEffect(() => {
-    if (!summary?.through) return;
+    if (!ready || !summary?.through) return;
     for (const m of members) {
       const stored = summary.earned[m.id] ?? {};
-      const fresh = newBadges(badgesOf(m, liveCounters(summary, m, current), stored), stored).filter(
+      const fresh = newBadges(badgesOf(m, liveCounters(summary, m, [previous, current]), stored), stored).filter(
         (b) => !celebrated.current.has(`${m.id}:${b.id}`),
       );
       if (!fresh.length) continue;
@@ -77,7 +77,7 @@ export function Celebrations() {
       );
       celebrate(`Nouveau badge pour ${m.name} : ${fresh.map((b) => b.label).join(', ')}`, m.color);
     }
-    const fam = liveFamily(summary, members, current);
+    const fam = liveFamily(summary, members, [previous, current]);
     const storedFam = summary.earned.famille ?? {};
     const freshFam = FAMILY_BADGES.filter((b) => fam >= b.goal && !storedFam[b.id] && !celebrated.current.has(`famille:${b.id}`));
     if (freshFam.length) {
@@ -91,7 +91,7 @@ export function Celebrations() {
       celebrate(`Badge de famille : ${freshFam.map((b) => b.label).join(', ')}`, '#C4501A');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summary, current, members]);
+  }, [summary, current, previous, members, ready]);
 
   useEffect(
     () => () => {
@@ -147,15 +147,15 @@ function BadgeChip({ s }: { s: BadgeState }) {
 
 export function BadgesSection() {
   const { members } = useFamily();
-  const { summary, current } = useBadges();
+  const { summary, current, previous } = useBadges();
   const people = useMemo(() => {
     if (!summary) return [];
     return members
-      .map((m) => ({ m, states: badgesOf(m, liveCounters(summary, m, current), summary.earned[m.id]) }))
+      .map((m) => ({ m, states: badgesOf(m, liveCounters(summary, m, [previous, current]), summary.earned[m.id]) }))
       .filter((p) => p.states.length > 0);
-  }, [summary, current, members]);
+  }, [summary, current, previous, members]);
   if (!summary || !people.length) return null;
-  const fam = liveFamily(summary, members, current);
+  const fam = liveFamily(summary, members, [previous, current]);
 
   return (
     <>

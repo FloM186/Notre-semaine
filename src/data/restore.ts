@@ -103,6 +103,8 @@ export async function restoreEverything(fid: string, uid: string, family: Family
     const [first, value, ...rest] = famPatch;
     b.batch.update(recipes, first as FieldPath, value, ...rest);
   }
+  // Semaines anciennes remises : badges et graphique recalculés.
+  b.batch.set(doc(db, 'families', fid, 'meta', 'badges'), { stale: serverTimestamp() }, { merge: true });
   await b.commit();
 }
 

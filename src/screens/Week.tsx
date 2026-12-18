@@ -188,7 +188,7 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
             className="done-btn"
             aria-pressed={Boolean(item.done)}
             onClick={() => {
-              setAgendaDone(fid, item.id, !item.done);
+              setAgendaDone(fid, item, !item.done);
               if (!item.done) playSound(['sport', 'stretch', 'date'].includes(item.kind) ? 'star' : 'check');
             }}
           >
@@ -201,7 +201,7 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
             <PencilIcon size={18} />
           </button>
         )}
-        <button className="icon-btn" aria-label={`Enlever ${label} de ce créneau`} onClick={() => deleteAgendaItem(fid, item.id)}>
+        <button className="icon-btn" aria-label={`Enlever ${label} de ce créneau`} onClick={() => deleteAgendaItem(fid, item)}>
           <CloseIcon size={20} />
         </button>
       </div>

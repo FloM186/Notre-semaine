@@ -34,6 +34,12 @@ describe('résumé des badges', () => {
     expect(s.family).toBe(1);
   });
 
+  it('garde les étoiles de chaque semaine pour le graphique', () => {
+    const s = foldWeeks(emptySummary(), [papa, maman], [sport('2026-W49', 'p'), sport('2026-W50', 'm'), sport('2026-W50', 'p', false)], '2026-W50');
+    expect(s.weeks).toEqual({ '2026-W49': { p: 1, m: 0 }, '2026-W50': { p: 0, m: 1 } });
+    expect(s.version).toBe(2);
+  });
+
   it('ne relit que les semaines suivantes', () => {
     const s1 = foldWeeks(emptySummary(), [papa], [sport('2026-W50', 'p'), sport('2026-W50', 'p')], '2026-W50');
     const s2 = foldWeeks(s1, [papa], [sport('2026-W51', 'p'), sport('2026-W51', 'p')], '2026-W51');
@@ -50,9 +56,11 @@ describe('résumé des badges', () => {
 
   it('la semaine en cours compte tout de suite', () => {
     const s = foldWeeks(emptySummary(), [papa], [sport('2026-W50', 'p'), sport('2026-W50', 'p')], '2026-W50');
-    const live = liveCounters(s, papa, [sport('2026-W51', 'p'), sport('2026-W51', 'p')]);
-    expect(live).toMatchObject({ sport: 4, perfect: 2, streak: 2 });
-    expect(liveFamily(s, [papa], [sport('2026-W51', 'p')])).toBe(1);
+    const live = liveCounters(s, papa, [[], [sport('2026-W52', 'p'), sport('2026-W52', 'p')]]);
+    // Semaine dernière vide : la série repart de zéro, puis la semaine en cours compte.
+    expect(live).toMatchObject({ sport: 4, perfect: 2, streak: 1, best: 1 });
+    expect(liveCounters(s, papa, [[sport('2026-W51', 'p'), sport('2026-W51', 'p')], []])).toMatchObject({ streak: 2, best: 2 });
+    expect(liveFamily(s, [papa], [[sport('2026-W51', 'p')], [sport('2026-W52', 'p'), sport('2026-W52', 'p')]])).toBe(2);
   });
 });
 

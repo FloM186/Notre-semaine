@@ -2943,3 +2943,55 @@ input[type='radio'] {
     animation: none;
   }
 }
+
+/* ---------- Lot 11 : rappel de sauvegarde, nouveautés, journal ---------- */
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.notice-text {
+  flex: 1 1 200px;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.changelog {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.error-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error-list li {
+  font-size: 14px;
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
+.error-msg {
+  font-weight: 700;
+  word-break: break-word;
+}

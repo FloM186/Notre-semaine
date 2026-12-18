@@ -1,7 +1,6 @@
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBadges } from '../data/badges';
 import { useFamily } from '../data/store';
-import { db } from '../firebase';
 import { memberProgress, quotasOf } from '../lib/stars';
 import type { Member } from '../lib/types';
 
@@ -9,7 +8,6 @@ const quotaTotal = (m: Member) => {
   const q = quotasOf(m);
   return q.sport + q.stretch + q.date;
 };
-import type { AgendaItem } from '../lib/types';
 import { shiftWeek, weekDays, weekIdOf, weekNumber } from '../lib/week';
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -23,21 +21,23 @@ interface Series {
   values: number[];
 }
 
-/** Séances des N dernières semaines (lues seulement quand le graphique est affiché). */
+/**
+ * Étoiles des N dernières semaines : les semaines terminées viennent du résumé des badges
+ * (une seule lecture), les deux dernières de l'agenda lu en direct.
+ */
 function useHistory(weeks: number) {
-  const { fid } = useFamily();
-  const current = weekIdOf(new Date());
-  const since = shiftWeek(current, -(weeks - 1));
-  const [items, setItems] = useState<AgendaItem[]>([]);
-  useEffect(
-    () =>
-      onSnapshot(query(collection(db, 'families', fid, 'agenda'), where('week', '>=', since)), (snap) =>
-        setItems(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AgendaItem, 'id'>) }))),
-      ),
-    [fid, since],
-  );
+  const { summary, current, previous, currentWeek } = useBadges();
+  const since = shiftWeek(currentWeek || weekIdOf(new Date()), -(weeks - 1));
   const weekIds = useMemo(() => Array.from({ length: weeks }, (_, i) => shiftWeek(since, i)), [since, weeks]);
-  return { items, weekIds };
+  const stars = useCallback(
+    (m: Member, w: string): number => {
+      if (w === currentWeek) return memberProgress(m, current).stars;
+      if (w === shiftWeek(currentWeek, -1)) return memberProgress(m, previous).stars;
+      return summary?.weeks?.[w]?.[m.id] ?? 0;
+    },
+    [summary, current, previous, currentWeek],
+  );
+  return { weekIds, stars, ready: Boolean(summary) };
 }
 
 function weekShort(w: string): string {
@@ -48,7 +48,7 @@ function weekShort(w: string): string {
 export function StarsChart() {
   const { members } = useFamily();
   const [range, setRange] = useState<13 | 26>(13);
-  const { items, weekIds } = useHistory(range);
+  const { weekIds, stars, ready } = useHistory(range);
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(320);
   const [hover, setHover] = useState<number | null>(null);
@@ -61,20 +61,15 @@ export function StarsChart() {
     return () => ro.disconnect();
   }, []);
 
-  const series: Series[] = useMemo(() => {
-    const byWeek = new Map<string, AgendaItem[]>();
-    items.forEach((i) => byWeek.set(i.week, [...(byWeek.get(i.week) ?? []), i]));
-    return members
-      .filter((m) => quotaTotal(m) > 0)
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        color: m.color,
-        values: weekIds.map((w) => memberProgress(m, byWeek.get(w) ?? []).stars),
-      }));
-  }, [items, members, weekIds]);
+  const series: Series[] = useMemo(
+    () =>
+      members
+        .filter((m) => quotaTotal(m) > 0)
+        .map((m) => ({ id: m.id, name: m.name, color: m.color, values: weekIds.map((w) => stars(m, w)) })),
+    [members, weekIds, stars],
+  );
 
-  if (!series.length) return null;
+  if (!ready || !series.length) return null;
 
   const maxY = Math.max(1, ...members.map(quotaTotal));
   const iw = width - M.left - M.right;

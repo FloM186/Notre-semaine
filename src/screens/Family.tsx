@@ -1,5 +1,10 @@
 import { signOut } from 'firebase/auth';
-import { useState } from 'react';
+import { collection, getDocs, limit, onSnapshot, orderBy, query, writeBatch, type Timestamp } from 'firebase/firestore';
+import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
+import { db } from '../firebase';
+import { CHANGELOG } from '../lib/changelog';
+import { ChangelogList } from './Notices';
 import {
   addChildProfile,
   allowEmail,
@@ -190,6 +195,9 @@ export function FamilySheet({ onClose }: { onClose: () => void }) {
           </p>
         )}
       </div>
+
+      <ErrorLogCard />
+      <AboutCard />
 
       <button className="btn btn-block" onClick={() => signOut(auth)}>
         Se déconnecter
@@ -394,6 +402,98 @@ function PantryCard() {
           Revenir à la liste de départ
         </button>
       )}
+    </div>
+  );
+}
+
+interface LoggedError {
+  id: string;
+  at: Date | null;
+  msg: string;
+  where: string;
+  who: string;
+  device: string;
+  version: string;
+}
+
+const STAMP = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** Erreurs notées sur les téléphones de la famille (les 20 dernières). */
+function ErrorLogCard() {
+  const { fid } = useFamily();
+  const toast = useToast();
+  const [errors, setErrors] = useState<LoggedError[] | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, 'families', fid, 'erreurs'), orderBy('at', 'desc'), limit(20)),
+        (snap) =>
+          setErrors(
+            snap.docs.map((d) => {
+              const v = d.data({ serverTimestamps: 'estimate' });
+              return { id: d.id, at: (v.at as Timestamp | null)?.toDate() ?? null, msg: v.msg ?? '', where: v.where ?? '', who: v.who ?? '', device: v.device ?? '', version: v.version ?? '' };
+            }),
+          ),
+        () => setErrors([]),
+      ),
+    [fid],
+  );
+  if (errors === null) return null;
+
+  return (
+    <div className="card stack">
+      <div style={{ fontWeight: 800 }}>Journal d’erreurs</div>
+      {errors.length === 0 ? (
+        <p className="hint">Aucune erreur notée. Tout va bien.</p>
+      ) : (
+        <>
+          <ul className="error-list" aria-label="Erreurs notées">
+            {errors.map((e) => (
+              <li key={e.id}>
+                <div className="error-msg">{e.msg}</div>
+                <div className="sub">
+                  {[e.at ? STAMP.format(e.at) : '', e.who, e.device, e.where, e.version && `version ${e.version}`].filter(Boolean).join(' · ')}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <ConfirmButton
+            className="btn btn-small"
+            label="Vider le journal"
+            confirmLabel="Confirmer : vider le journal"
+            onConfirm={async () => {
+              const snap = await getDocs(collection(db, 'families', fid, 'erreurs'));
+              const batch = writeBatch(db);
+              snap.docs.slice(0, 450).forEach((d) => batch.delete(d.ref));
+              await batch.commit().catch(() => {});
+              toast('Journal vidé');
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Version de l'appli et dernières nouveautés. */
+function AboutCard() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card stack">
+      <div style={{ fontWeight: 800 }}>À propos</div>
+      <p className="hint">
+        Version {__APP_VERSION__} du {__BUILD_DATE__.split('-').reverse().join('/')}. Les mises à jour s’installent seules à l’ouverture.
+      </p>
+      <button className="btn btn-small" onClick={() => setOpen(true)}>
+        Voir les nouveautés
+      </button>
+      {open &&
+        createPortal(
+          <Sheet title="Nouveautés" onClose={() => setOpen(false)}>
+            <ChangelogList entries={CHANGELOG} />
+          </Sheet>,
+          document.querySelector('.app') ?? document.body,
+        )}
     </div>
   );
 }

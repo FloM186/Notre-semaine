@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useAutoBackup } from '../data/backup';
 import { BadgeProvider } from '../data/badges';
+import { setLogContext } from '../data/errorlog';
+import { BackupReminder, WhatsNew } from './Notices';
 import { Celebrations } from './Badges';
 import { useFamily } from '../data/store';
 import { familyProgress } from '../lib/stars';
@@ -37,7 +39,8 @@ export function Main() {
 }
 
 function MainScreen() {
-  const { week, setWeek, members, agenda, items } = useFamily();
+  const { week, setWeek, members, agenda, items, fid, me } = useFamily();
+  useEffect(() => setLogContext(fid, me.name), [fid, me.name]);
   const [tab, setTab] = useLocalState<Tab>('onglet', 'recettes');
   const { ambiance } = usePrefs();
   useEffect(installTapSounds, []);
@@ -95,6 +98,7 @@ function MainScreen() {
       </header>
 
       <main className="main">
+        <BackupReminder />
         <div className="screen" key={tab}>
         {tab === 'recettes' && <RecipesScreen />}
         {tab === 'semaine' && <WeekScreen onGoRecipes={() => setTab('recettes')} />}
@@ -119,6 +123,7 @@ function MainScreen() {
       </nav>
 
       {familyOpen && <FamilySheet onClose={() => setFamilyOpen(false)} />}
+      <WhatsNew />
     </div>
   );
 }
