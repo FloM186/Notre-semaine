@@ -29,6 +29,7 @@
     "test:e2e-lot13": "node scripts/e2e-lot13.cjs",
     "test:e2e-lot14": "node scripts/e2e-lot14.cjs",
     "test:e2e-lot15": "node scripts/e2e-lot15.cjs",
+    "test:e2e-messages": "node scripts/e2e-messages.cjs",
     "test:a11y": "node scripts/e2e-a11y.cjs"
   },
   "dependencies": {

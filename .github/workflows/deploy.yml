@@ -54,7 +54,7 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          - rules e2e e2e-backup e2e-v12 e2e-lot1 e2e-lot13
+          - rules e2e e2e-backup e2e-v12 e2e-lot1 e2e-lot13 e2e-messages
           - e2e-lot2 e2e-lot5 e2e-lot6 e2e-lot7a e2e-lot11 e2e-lot14
           - e2e-lot7b e2e-lot8 e2e-lot9 e2e-lot12 e2e-lot15 e2e-a11y
     steps:

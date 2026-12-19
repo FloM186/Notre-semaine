@@ -119,6 +119,7 @@ npm run test:e2e-lot12    # glisser, « Annuler », mode magasin, vibrations, ru
 npm run test:e2e-lot13    # Aujourd'hui, « Je pars faire les courses » (deux téléphones), bilans de la semaine et de l'année
 npm run test:e2e-lot14    # « Préparer la semaine » : menu, placement proposé des repas, séances
 npm run test:e2e-lot15    # espace enfants : petites tâches, « J'ai fini ! », étoiles, badges, accessibilité
+npm run test:e2e-messages  # petit message au-dessus des fenêtres ouvertes (S21 et A37, texte à 130 %)
 npm run test:a11y         # contrôle d'accessibilité automatique (axe-core, WCAG 2.1 AA) : chaque écran, chaque thème, clair et sombre
 ```
 

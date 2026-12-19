@@ -113,11 +113,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" role="status">
         {toast && (
-          <div key={toast.id} className={`toast${toast.error ? ' error' : ''}`}>
+          // Un appui sur le message le ferme tout de suite (confort au doigt).
+          <div key={toast.id} className={`toast${toast.error ? ' error' : ''}`} onClick={() => setToast(null)}>
             <span>{toast.message}</span>
             {toast.action && (
               <button
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   toast.action?.run();
                   setToast(null);
                 }}
