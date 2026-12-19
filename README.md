@@ -167,5 +167,6 @@ Décidées avec la famille, à reprendre plus tard si besoin :
 - **Notifications** (« il te manque une séance ») : possibles gratuitement avec Firebase Cloud Messaging, mais il faut installer l'appli sur le téléphone. Mises de côté.
 - **Thème automatique selon la date** (Noël en décembre, Pâques calculé chaque année…) : plus tard. Le choix manuel reste.
 - **Test au lecteur d'écran** (TalkBack) : plus tard. Le contrôle automatique d'accessibilité est fait.
+- **Pistes de fonctionnement** (proposées en décembre 2026, pas retenues pour l'instant) : reprendre la semaine précédente en un geste, proposer un menu (favoris et réguliers pas mangés depuis 2 à 3 semaines), liste d'articles habituels, import d'une recette depuis un site (relais gratuit nécessaire), avis 👍/👎 sur les recettes, bouton « Ajouter à Google Agenda ».
 - **Import de recettes depuis un tableur** : annulé.
 - **Play Store et ouverture à d'autres familles** : seulement en cas d'industrialisation. Il faudrait alors une conformité RGPD (consentement, suppression de compte) et surveiller le quota gratuit Firebase. Emballage en TWA, 25 $ une seule fois.
