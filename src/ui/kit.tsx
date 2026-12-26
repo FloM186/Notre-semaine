@@ -195,16 +195,51 @@ export function Stepper({
   label: string;
   suffix?: string;
 }) {
+  // Valeur affichée tout de suite : l'enregistrement revient un instant plus tard, et des appuis
+  // rapprochés doivent s'additionner au lieu de repartir de l'ancienne valeur.
+  const [shown, setShown] = useState(value);
+  const latest = useRef(value);
+  const sent = useRef<number[]>([]);
+  const current = useRef(value);
+  const settle = useRef(0);
+  useEffect(() => {
+    current.current = value;
+    const echo = sent.current.indexOf(value);
+    if (value !== latest.current && echo >= 0) {
+      // Retour d'un appui intermédiaire : la suite arrive.
+      sent.current = sent.current.slice(echo + 1);
+      return;
+    }
+    sent.current = [];
+    latest.current = value;
+    setShown(value);
+  }, [value]);
+  useEffect(() => () => window.clearTimeout(settle.current), []);
+  const step = (delta: number) => {
+    const next = Math.min(max, Math.max(min, latest.current + delta));
+    if (next === latest.current) return;
+    latest.current = next;
+    sent.current.push(next);
+    setShown(next);
+    onChange(next);
+    // Deux secondes après le dernier appui, la valeur enregistrée fait foi.
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      sent.current = [];
+      latest.current = current.current;
+      setShown(current.current);
+    }, 2000);
+  };
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <button type="button" className="icon-btn" aria-label={`Moins : ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
+      <button type="button" className="icon-btn" aria-label={`Moins : ${label}`} disabled={shown <= min} onClick={() => step(-1)}>
         <MinusIcon size={18} />
       </button>
       <output aria-live="polite">
-        {value}
+        {shown}
         {suffix ? ` ${suffix}` : ''}
       </output>
-      <button type="button" className="icon-btn" aria-label={`Plus : ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
+      <button type="button" className="icon-btn" aria-label={`Plus : ${label}`} disabled={shown >= max} onClick={() => step(1)}>
         <PlusIcon size={18} />
       </button>
     </div>

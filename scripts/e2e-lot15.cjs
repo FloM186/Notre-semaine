@@ -39,8 +39,11 @@ const todayName = DAYS[new Date().getDay()];
   await dlg.getByLabel('Ajouter un enfant (profil sans compte)').fill('Lina');
   await dlg.getByRole('button', { name: 'Ajouter le profil' }).click();
   const plus = dlg.getByRole('button', { name: 'Plus : Petites tâches de Lina' });
-  await plus.click();
-  await plus.click();
+  // Deux appuis instantanés : aucun ne doit se perdre.
+  await plus.evaluate((el) => {
+    el.click();
+    el.click();
+  });
   await dlg.getByRole('group', { name: 'Petites tâches de Lina' }).getByText('2', { exact: true }).waitFor();
   expect((await dlg.getByRole('button', { name: 'Plus : Petites tâches de Papa' }).count()) === 0, 'objectif réservé aux enfants');
   await dlg.getByRole('button', { name: 'Fermer' }).click();
