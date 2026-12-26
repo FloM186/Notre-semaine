@@ -8,7 +8,7 @@ import {
   setAgendaNote,
 } from '../data/actions';
 import { useFamily, type FamilyData } from '../data/store';
-import { activityDef, activityLabel, allActivities, type ActivityDef } from '../lib/activities';
+import { activityDef, activityLabel, allActivities, earnsStar, type ActivityDef } from '../lib/activities';
 import type { AgendaItem, MenuEntry, Recipe, Slot } from '../lib/types';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
@@ -19,7 +19,7 @@ import { vibrate } from '../ui/haptics';
 import { ComposeSheet, useAddToWeek, useRemoveFromMenu } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, family: 3, walk: 4, batch: 5, sport: 6, stretch: 7 };
+const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, show: 3, zoo: 3, park: 3, family: 3, walk: 4, hobby: 5, batch: 5, sport: 6, stretch: 7 };
 
 type Data = Pick<FamilyData, 'menu' | 'recipesById' | 'family'>;
 
@@ -168,7 +168,7 @@ function MenuEntrySheet({ entry, days, onClose }: { entry: MenuEntry; days: Week
 /* Créneau                                                             */
 /* ------------------------------------------------------------------ */
 
-function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void }) {
+export function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void }) {
   const data = useFamily();
   const { fid } = data;
   const toast = useToast();
@@ -194,7 +194,7 @@ function AgendaRow({ item, onEdited }: { item: AgendaItem; onEdited?: () => void
             onClick={() => {
               setAgendaDone(fid, item, !item.done);
               if (!item.done) {
-                const star = ['sport', 'stretch', 'date'].includes(item.kind);
+                const star = earnsStar(item, data.family);
                 playSound(star ? 'star' : 'check');
                 vibrate(star ? 'star' : 'check');
               }
@@ -267,6 +267,22 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
     setSelected(keyOf(d));
     setCreating(false);
     setWho(d.needsMember ? me.id : '');
+  };
+
+  const chip = (a: ActivityDef) => {
+    const on = selected === keyOf(a);
+    return (
+      <button
+        key={keyOf(a)}
+        role="radio"
+        aria-checked={on}
+        className={`chip activity-chip${on ? '' : ' tint'}`}
+        style={on ? { background: a.strong, borderColor: a.strong, color: '#fff' } : { ...tint(a.soft), borderColor: a.strong }}
+        onClick={() => choose(a)}
+      >
+        {a.label}
+      </button>
+    );
   };
 
   const placedWhere = (entryId: string) => {
@@ -350,32 +366,26 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
         ))}
 
       <div className="section-title">Activité</div>
-      <div className="chips wrap" role="radiogroup" aria-label="Type d’activité">
-        {defs.map((a) => {
-          const on = selected === keyOf(a);
-          return (
-            <button
-              key={keyOf(a)}
-              role="radio"
-              aria-checked={on}
-              className={`chip activity-chip${on ? '' : ' tint'}`}
-              style={on ? { background: a.strong, borderColor: a.strong, color: '#fff' } : { ...tint(a.soft), borderColor: a.strong }}
-              onClick={() => choose(a)}
-            >
-              {a.label}
-            </button>
-          );
-        })}
-        <button
-          className="chip"
-          aria-expanded={creating}
-          onClick={() => {
-            setCreating(!creating);
-            setSelected(null);
-          }}
-        >
-          + Nouvelle
-        </button>
+      <div className="stack" style={{ gap: 8 }} role="radiogroup" aria-label="Type d’activité">
+        <div className="chips wrap">
+          {defs.filter((a) => !a.yearly).map(chip)}
+          <button
+            className="chip"
+            aria-expanded={creating}
+            onClick={() => {
+              setCreating(!creating);
+              setSelected(null);
+            }}
+          >
+            + Nouvelle
+          </button>
+        </div>
+        {defs.some((a) => a.yearly) && (
+          <>
+            <span className="filter-label">Sorties de l’année</span>
+            <div className="chips wrap">{defs.filter((a) => a.yearly).map(chip)}</div>
+          </>
+        )}
       </div>
 
       {creating && (
@@ -423,7 +433,9 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
                       ? 'Ex. 3 plats pour la semaine'
                       : kind === 'walk'
                         ? 'Ex. Forêt, 1 h'
-                        : 'Petit commentaire'
+                        : kind === 'hobby'
+                          ? 'Ex. Lecture, peinture, modélisme'
+                          : 'Petit commentaire'
               }
             />
           </label>

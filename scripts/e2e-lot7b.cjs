@@ -126,8 +126,9 @@ const THEMES = [
     await p.evaluate((id) => localStorage.setItem('ambiance', id), t.id);
     await p.reload();
     await item.waitFor();
+    // Sur les courses, pas de décor au-dessus des onglets : il cacherait la dernière ligne.
     const s = await state(t.top);
-    expect(s.amb === t.id && s.bg === t.dark && s.fx === t.fx && s.corners === 2, `${t.label} sombre ${JSON.stringify(s)}`);
+    expect(s.amb === t.id && s.bg === t.dark && s.fx === t.fx && s.corners === 0, `${t.label} sombre ${JSON.stringify(s)}`);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       await p.screenshot({ path: `${SHOTS}/71-${t.id}-sombre.png` });

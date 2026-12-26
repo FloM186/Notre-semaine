@@ -131,7 +131,7 @@ export interface MenuEntry {
 }
 
 export type Slot = 'matin' | 'midi' | 'aprem' | 'soir';
-export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'batch' | 'task' | 'custom';
+export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'hobby' | 'batch' | 'task' | 'show' | 'zoo' | 'park' | 'custom';
 
 /** Type d'activité créé par la famille (« Piscine », « Jardinage »…). */
 export interface ActivityType {
@@ -139,6 +139,8 @@ export interface ActivityType {
   label: string;
   /** Index dans la palette CUSTOM_COLORS. */
   color: number;
+  /** « Sortie de l'année » : à faire au moins une fois par an. */
+  yearly?: boolean;
 }
 export type AgendaKind = 'meal' | ActivityKind;
 

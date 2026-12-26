@@ -13,6 +13,8 @@ export interface ActivityDef {
   activityId?: string;
   /** Activité de base masquée par la famille. */
   hidden?: boolean;
+  /** « Sortie de l'année » : à faire au moins une fois par an, comptée à part des étoiles de la semaine. */
+  yearly?: boolean;
 }
 
 export const ACTIVITIES: ActivityDef[] = [
@@ -21,8 +23,12 @@ export const ACTIVITIES: ActivityDef[] = [
   { kind: 'date', label: 'Date ❤️', soft: '#f2d3d6', strong: '#a84a5c', needsMember: false },
   { kind: 'walk', label: 'Balade', soft: '#d7e5d3', strong: '#4f7d4b', needsMember: false },
   { kind: 'family', label: 'Activité famille', soft: '#f3dcc2', strong: '#a5622c', needsMember: false },
+  { kind: 'hobby', label: 'Soirée sans écran', soft: '#dbe0f1', strong: '#4f5fa3', needsMember: false },
   { kind: 'batch', label: 'Batch cooking', soft: '#efe2b5', strong: '#86691a', needsMember: false },
   { kind: 'task', label: 'Tâche', soft: '#ece4da', strong: '#6f635b', needsMember: false },
+  { kind: 'show', label: 'Ballet ou spectacle', soft: '#f0d8ea', strong: '#974a83', needsMember: false, yearly: true },
+  { kind: 'zoo', label: 'Zoo', soft: '#dfe6c8', strong: '#66752b', needsMember: false, yearly: true },
+  { kind: 'park', label: 'Parc d’attractions', soft: '#cfe6ee', strong: '#2c7288', needsMember: false, yearly: true },
 ];
 
 /** Couleurs proposées pour les activités créées par la famille. */
@@ -44,7 +50,7 @@ export type ActivityConfig =
 
 export function customDef(t: ActivityType): ActivityDef {
   const c = CUSTOM_COLORS[t.color % CUSTOM_COLORS.length] ?? CUSTOM_COLORS[0];
-  return { kind: 'custom', label: t.label, soft: c.soft, strong: c.strong, needsMember: false, activityId: t.id };
+  return { kind: 'custom', label: t.label, soft: c.soft, strong: c.strong, needsMember: false, activityId: t.id, yearly: Boolean(t.yearly) };
 }
 
 /** Activité de base avec le nom, la couleur et l'état choisis par la famille. */
@@ -72,6 +78,11 @@ export function activityDef(kind: string, cfg?: ActivityConfig, item?: Pick<Agen
   }
   const base = BY_KIND.get(kind as ActivityKind);
   return base ? builtinDef(base, cfg?.activityOverrides?.[kind]) : undefined;
+}
+
+/** Activités fêtées par une étoile quand on les coche : objectifs de la semaine et sorties de l'année. */
+export function earnsStar(item: Pick<AgendaItem, 'kind' | 'activityId' | 'label'>, cfg?: ActivityConfig): boolean {
+  return ['sport', 'stretch', 'date'].includes(item.kind) || Boolean(activityDef(item.kind, cfg, item)?.yearly);
 }
 
 /** Libellé court d'un élément d'agenda hors repas : « Sport · Papa », « Balade », « Dentiste · Maman ». */

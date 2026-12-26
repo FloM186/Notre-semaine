@@ -191,6 +191,21 @@ export function saveMember(fid: string, member: Member) {
   run(updateDoc(familyRef(fid), new FieldPath('members', member.id), member));
 }
 
+/**
+ * Change seulement les champs touchés d'un profil : deux réglages faits coup sur coup
+ * (ou depuis les deux téléphones) ne s'effacent plus l'un l'autre.
+ */
+export function patchMember(fid: string, id: string, patch: { name?: string; color?: string; quotas?: Partial<Quotas> }) {
+  const { quotas, ...fields } = patch;
+  const pairs: Array<[FieldPath, unknown]> = [
+    ...Object.entries(fields).map(([k, v]): [FieldPath, unknown] => [new FieldPath('members', id, k), v]),
+    ...Object.entries(quotas ?? {}).map(([k, v]): [FieldPath, unknown] => [new FieldPath('members', id, 'quotas', k), v]),
+  ];
+  if (!pairs.length) return;
+  const [[field, value], ...rest] = pairs;
+  run(updateDoc(familyRef(fid), field, value, ...rest.flat()));
+}
+
 export function addChildProfile(fid: string, name: string, color: string) {
   const member: Member = { id: newId(), name, color, uid: null, quotas: { sport: 0, stretch: 0, date: 0 } };
   saveMember(fid, member);
@@ -428,6 +443,9 @@ export function removeMenuEntry(ctx: ShopCtx, entry: MenuEntry, agenda: AgendaIt
 /* Agenda                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Activités qui donnent des étoiles de la semaine (les autres ne changent ni badges ni graphique). */
+const countsForStars = (kind: AgendaItem['kind']) => ['sport', 'stretch', 'date', 'task'].includes(kind);
+
 /**
  * Une semaine ancienne (avant la semaine dernière) a changé : le résumé des badges et du graphique
  * sera recalculé (rare : on modifie surtout la semaine en cours et la précédente).
@@ -440,12 +458,12 @@ export function markOldWeekChanged(fid: string, week: string) {
 export function addAgendaItem(fid: string, uid: string, item: Omit<AgendaItem, 'id'>) {
   const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined));
   run(setDoc(doc(sub(fid, 'agenda')), { ...clean, createdAt: serverTimestamp(), createdBy: uid }));
-  if (item.kind !== 'meal') markOldWeekChanged(fid, item.week);
+  if (countsForStars(item.kind)) markOldWeekChanged(fid, item.week);
 }
 
-export function setAgendaDone(fid: string, item: Pick<AgendaItem, 'id' | 'week'>, done: boolean) {
+export function setAgendaDone(fid: string, item: Pick<AgendaItem, 'id' | 'week' | 'kind'>, done: boolean) {
   run(updateDoc(doc(sub(fid, 'agenda'), item.id), { done }));
-  markOldWeekChanged(fid, item.week);
+  if (countsForStars(item.kind)) markOldWeekChanged(fid, item.week);
 }
 
 export function setAgendaNote(fid: string, id: string, note: string) {
@@ -456,7 +474,7 @@ export function deleteAgendaItem(fid: string, item: Pick<AgendaItem, 'id' | 'wee
   const batch = writeBatch(db);
   batch.delete(doc(sub(fid, 'agenda'), item.id));
   run(batch.commit());
-  if (item.kind !== 'meal') markOldWeekChanged(fid, item.week);
+  if (countsForStars(item.kind)) markOldWeekChanged(fid, item.week);
 }
 
 export function placeMeal(fid: string, uid: string, week: string, date: string, slot: Slot, entry: MenuEntry) {
@@ -485,7 +503,7 @@ export function restoreItems(fid: string, items: ShoppingItem[]) {
 
 export function restoreAgendaItem(fid: string, item: AgendaItem) {
   run(setDoc(doc(sub(fid, 'agenda'), item.id), { ...withoutId(item), createdAt: serverTimestamp() }));
-  if (item.kind !== 'meal') markOldWeekChanged(fid, item.week);
+  if (countsForStars(item.kind)) markOldWeekChanged(fid, item.week);
 }
 
 /**

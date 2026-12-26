@@ -1,5 +1,7 @@
+import type { ActivityDef } from './activities';
 import { memberProgress } from './stars';
 import type { AgendaItem, Member, MenuEntry } from './types';
+import { outingsOf } from './yearly';
 
 /* ------------------------------------------------------------------ */
 /* Bilan de la semaine dernière                                        */
@@ -50,9 +52,11 @@ export interface YearReview {
   /** Semaines avec au moins un repas placé ou une activité faite. */
   activeWeeks: number;
   topRecipes: Array<{ name: string; count: number }>;
+  /** Sorties de l'année faites (ballet, zoo…). */
+  outings: Array<{ label: string; count: number }>;
 }
 
-export function yearReview(year: number, members: Member[], agenda: AgendaItem[], menu: Pick<MenuEntry, 'week' | 'recipeName'>[]): YearReview {
+export function yearReview(year: number, members: Member[], agenda: AgendaItem[], menu: Pick<MenuEntry, 'week' | 'recipeName'>[], yearly: ActivityDef[] = []): YearReview {
   const inYear = (w: string) => w.startsWith(`${year}-W`);
   const items = agenda.filter((i) => inYear(i.week));
   const byWeek = new Map<string, AgendaItem[]>();
@@ -100,6 +104,9 @@ export function yearReview(year: number, members: Member[], agenda: AgendaItem[]
     meals: items.filter((i) => i.kind === 'meal').length,
     activeWeeks,
     topRecipes,
+    outings: outingsOf(yearly, agenda, year, `${year}-12-31`)
+      .filter((o) => o.done.length)
+      .map((o) => ({ label: o.def.label, count: o.done.length })),
   };
 }
 

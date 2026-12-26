@@ -92,9 +92,10 @@ const stubs = () => {
   const basket = p.getByRole('button', { name: 'Dans le panier (1)' });
   expect((await basket.getAttribute('aria-expanded')) === 'false', 'panier replié');
   expect((await p.locator('section[aria-label="Dans le panier"] .item').count()) === 0, 'articles cochés masqués');
-  const addBox = await p.locator('.store-add').boundingBox();
-  const listBox = await p.locator('section[aria-label="Fruits & légumes"]').boundingBox();
-  expect(addBox.y > listBox.y, 'champ d’ajout sous la liste');
+  expect((await p.locator('#new-item').count()) === 0, 'pas de champ d’ajout posé sur la liste');
+  await p.getByRole('button', { name: 'Ajouter un article' }).click();
+  expect(await p.evaluate(() => document.activeElement?.id === 'new-item'), 'le bouton « + » ouvre le champ, prêt à écrire');
+  await p.getByRole('button', { name: 'Ajouter un article' }).click();
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/120-mode-magasin.png` });
   await p.reload();
   await tab('Courses').click();
@@ -107,7 +108,7 @@ const stubs = () => {
   expect((await p.locator('.store-mode').count()) === 0, 'mode magasin quitté');
   await toastAction().click();
   await row('Pain').waitFor();
-  log('Mode magasin : progression, écran allumé, panier replié, champ en bas, retenu au rechargement ; « Terminer les courses » vide la liste (annulable)');
+  log('Mode magasin : progression, écran allumé, panier replié, ajout derrière « + », retenu au rechargement ; « Terminer les courses » vide la liste (annulable)');
 
   // 3. « Annuler » : recette supprimée, créneau enlevé, repas retiré du menu
   await tab('Recettes').click();

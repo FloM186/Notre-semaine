@@ -41,7 +41,7 @@ const expect = (c, m) => {
   await page.getByRole('button', { name: /^Viande hachée/ }).waitFor();
   const shopText = await page.locator('main').innerText();
   expect(!/\b\d+ ?(g|kg|cl|ml|L)\b|×\d/.test(shopText), 'aucune quantité dans la liste');
-  expect(shopText.includes('Pour : Pâtes bolognaise'), 'la recette d’origine reste indiquée');
+  expect(/Pour :\s*Pâtes bolognaise/.test(shopText), 'la recette d’origine reste indiquée');
   await page.locator('#new-item').fill('2 L lait');
   await page.locator('#new-item').press('Enter');
   await page.getByRole('button', { name: 'Lait', exact: true }).waitFor();

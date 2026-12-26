@@ -231,6 +231,22 @@ input[type='radio'] {
   min-width: 0;
 }
 
+/* Courses : titre et état de synchronisation sur une seule ligne. */
+.topbar.compact {
+  padding-top: calc(4px + env(safe-area-inset-top));
+  padding-bottom: 2px;
+}
+
+.topbar.compact .title-block {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar.compact .screen-title {
+  font-size: 22px;
+}
+
 .sync-badge {
   border: 0;
   background: transparent;
@@ -940,7 +956,7 @@ input[type='radio'] {
 }
 
 .cell {
-  min-height: 54px;
+  min-height: 51px;
   border-radius: 12px;
   padding: 3px;
   border: 1.5px solid transparent;
@@ -1112,15 +1128,15 @@ input[type='radio'] {
   text-align: left;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 4px 8px 14px;
-  min-height: 56px;
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+  min-height: 35px;
 }
 
 .check {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
   border: 2px solid var(--check-line);
   background: var(--surface);
   display: flex;
@@ -1139,12 +1155,27 @@ input[type='radio'] {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .item-name {
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Recette d'origine : sur la même ligne, coupée si elle est trop longue. */
+.item-source {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .item-qty {
@@ -1261,6 +1292,11 @@ input[type='radio'] {
 
 .sheet.tall {
   height: calc(100% - 80px - env(safe-area-inset-top));
+}
+
+/* Fenêtre plus longue que l'écran : elle défile, sans écraser ses blocs. */
+.sheet > * {
+  flex-shrink: 0;
 }
 
 .sheet-head {
@@ -2810,23 +2846,6 @@ body:has(.kid-view) .toast {
   vertical-align: 1px;
 }
 
-.qty-toggle {
-  min-height: 36px;
-  font-size: 14px;
-}
-
-.list-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.list-head .hint {
-  margin: 0;
-}
-
 /* ---------- Lot 9 : badges et fêtes ---------- */
 
 .confetti {
@@ -3078,61 +3097,114 @@ body:has(.kid-view) .toast {
   visibility: hidden;
 }
 
-.store-mode .item-name {
-  font-size: 19px;
-}
-
-.store-mode .item-toggle {
-  min-height: 64px;
-}
-
-.store-mode .check {
-  width: 30px;
-  height: 30px;
-}
-
-.store-progress {
+/* Courses : liste compacte, le plus de lignes possible à l'écran. */
+.shop {
   display: flex;
   flex-direction: column;
+  gap: 7px;
+}
+
+.shop-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shop-add .input,
+.shop-add .btn {
+  min-height: 40px;
+  padding-block: 6px;
+}
+
+.shop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
-.store-progress .bar {
-  height: 10px;
+.shop-count {
+  flex: 1 1 100px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink-2);
 }
 
-.store-progress .bar span {
+.shop-count.added {
+  color: var(--accent-text);
+}
+
+.shop-chip {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+
+.shop-plus {
+  padding: 0;
+  width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.shop-plus svg {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.shop-plus[aria-expanded='true'] svg {
+  transform: rotate(45deg);
+}
+
+.shop-list {
+  border-radius: 14px;
+}
+
+/* Rayon : un fin bandeau dans la liste plutôt qu'un titre et une carte par rayon. */
+.aisle-title {
+  margin: 0;
+  padding: 2px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+  background: var(--bg);
+}
+
+.aisle-title + .item-swipe {
+  border-top: 0;
+}
+
+.store-bar {
+  height: 6px;
+}
+
+.store-bar span {
   background: var(--accent);
 }
 
-/* Champ d'ajout sous le pouce, collé en bas pendant les courses. */
-.store-add {
-  position: sticky;
-  bottom: 0;
-  margin: 0 -16px -24px;
-  padding: 10px 16px 14px;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 8px;
-  z-index: 2;
-}
-
 .section-toggle {
+  width: 100%;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
   border: 0;
-  background: transparent;
-  padding: 0;
-  min-height: 44px;
+  background: var(--bg);
+  padding: 0 12px;
+  min-height: 40px;
   color: var(--ink-2);
   font: inherit;
-}
-
-.section-toggle .section-title {
-  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .section-toggle svg {
@@ -3518,4 +3590,42 @@ body:has(.kid-view) .toast {
   align-items: center;
   justify-content: center;
   flex: none;
+}
+
+/* ---------- Sorties de l'année ---------- */
+
+.outings {
+  list-style: none;
+  margin: 0 -16px -16px;
+  padding: 0;
+}
+
+.outing {
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 14px 6px 16px;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.outing-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.outing > svg:last-child {
+  flex: none;
+  color: var(--muted);
+}
+
+.today-yearly {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 8px;
 }

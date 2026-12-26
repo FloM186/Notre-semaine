@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAutoBackup } from '../data/backup';
 import { BadgeProvider } from '../data/badges';
 import { setLogContext } from '../data/errorlog';
@@ -81,6 +81,11 @@ function MainScreen() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Chaque onglet s'ouvre en haut (sinon il gardait la position de l'onglet précédent).
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [tab]);
   const { ambiance } = usePrefs();
   useEffect(installTapSounds, []);
   const [familyOpen, setFamilyOpen] = useState(false);
@@ -102,7 +107,7 @@ function MainScreen() {
   return (
     <div className="app">
       <Ambiance />
-      <header className="topbar">
+      <header className={`topbar${tab === 'courses' ? ' compact' : ''}`}>
         <div className="topbar-row">
           <div className="title-block">
             <h1 className="screen-title">{TITLES[tab]}</h1>
@@ -139,12 +144,17 @@ function MainScreen() {
         )}
       </header>
 
-      <main className="main">
-        <BackupReminder />
+      <main className="main" ref={mainRef}>
+        {tab !== 'courses' && <BackupReminder />}
         <ShoppingNotice
           onAdd={() => {
             setTab('courses');
-            window.setTimeout(() => document.getElementById('new-item')?.focus(), 80);
+            window.setTimeout(() => {
+              const field = document.getElementById('new-item');
+              // En mode magasin, le champ est derrière le bouton « + ».
+              if (field) field.focus();
+              else document.getElementById('open-add')?.click();
+            }, 80);
           }}
         />
         <div className="screen" key={tab}>
@@ -166,7 +176,8 @@ function MainScreen() {
       </main>
 
       <nav className="tabbar" aria-label="Sections">
-        <TabbarDecor ambiance={ambiance} />
+        {/* Pas de décor sur les courses : il masquerait la dernière ligne de la liste. */}
+        {tab !== 'courses' && <TabbarDecor ambiance={ambiance} />}
         {tabs.map((t) => (
           <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
             {t.icon}

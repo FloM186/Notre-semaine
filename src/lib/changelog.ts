@@ -8,6 +8,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-26',
+    date: '26 décembre 2026',
+    title: 'Courses plus compactes, sorties de l’année',
+    items: [
+      'Courses : deux fois plus d’articles à l’écran, en mode normal comme en magasin.',
+      'En magasin, plus de barre d’ajout posée sur la liste : le bouton « + » ouvre le champ.',
+      'Courses : le décor du thème (sapins…) ne cache plus la dernière ligne.',
+      'Activités : « Sorties de l’année » (ballet ou spectacle, zoo, parc d’attractions), à faire au moins une fois par an.',
+      'Vous pouvez créer vos propres sorties de l’année dans « Gérer les activités ».',
+      'Nouvelle activité « Soirée sans écran » : lecture, peinture, modélisme…',
+    ],
+  },
+  {
     id: '2026-12-20',
     date: '20 décembre 2026',
     title: 'Aujourd’hui',

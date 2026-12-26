@@ -1,5 +1,6 @@
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { addManualItem, deleteItems, restoreItems, setItemChecked, updateItem } from '../data/actions';
 import { startShopping, stopShopping } from '../data/session';
 import { useFamily } from '../data/store';
@@ -203,18 +204,23 @@ function ShopRow({
           }}
         >
           <span className="check" aria-hidden="true">
-            {row.checked && <CheckIcon size={16} />}
+            {row.checked && <CheckIcon size={14} />}
           </span>
           <span className="item-text">
             <span className="item-name">
               {row.name}
               {qty && <span className="item-qty"> · {qty}</span>}
             </span>
-            {showSources && row.sources.length > 0 && <span className="sub">Pour : {row.sources.join(', ')}</span>}
+            {showSources && row.sources.length > 0 && (
+              <span className="item-source">
+                <span className="sr-only">Pour : </span>
+                {row.sources.join(', ')}
+              </span>
+            )}
           </span>
         </button>
         <button className="item-edit" aria-label={`Modifier ${row.name}`} onClick={onEdit}>
-          <DotsIcon size={20} />
+          <DotsIcon size={18} />
         </button>
       </div>
     </div>
@@ -237,7 +243,18 @@ export function ShoppingScreen() {
     else stopShopping(fid, user.uid);
   };
   const [basketOpen, setBasketOpen] = useState(false);
+  // En magasin, toute la place va à la liste : le champ d'ajout s'ouvre avec le bouton « + ».
+  const [addOpen, setAddOpen] = useState(() => new URLSearchParams(location.search).get('ajout') === '1');
+  const addShown = !store || addOpen;
   useWakeLock(store);
+
+  // Dernier article ajouté : rappelé quelques secondes à la place du compteur, sans rien poser sur la liste.
+  const [added, setAdded] = useState('');
+  useEffect(() => {
+    if (!added) return;
+    const t = window.setTimeout(() => setAdded(''), 3000);
+    return () => window.clearTimeout(t);
+  }, [added]);
 
   // Raccourci de l'icône « Ajouter aux courses » : le champ est prêt à écrire.
   useEffect(() => {
@@ -275,7 +292,7 @@ export function ShoppingScreen() {
   const add = (value: string) => {
     const ing = addManualItem(shop, value, family.aisleMemory);
     if (ing) {
-      toast(`${ing.name} ajouté · ${ing.aisle}`);
+      setAdded(`${ing.name} ajouté · ${ing.aisle}`);
       setText('');
     }
   };
@@ -322,7 +339,7 @@ export function ShoppingScreen() {
     ));
 
   const addForm = (
-    <div className={store ? 'store-add' : 'stack'} style={store ? undefined : { gap: 10 }}>
+    <div className="shop-add">
       <form
         className="row"
         onSubmit={(e) => {
@@ -376,8 +393,7 @@ export function ShoppingScreen() {
   );
 
   return (
-    <div className={`stack${store ? ' store-mode' : ''}`}>
-      {!store && <LastChange />}
+    <div className={`shop${store ? ' store-mode' : ''}`}>
       {!store && addForm}
 
       {items.length === 0 ? (
@@ -386,38 +402,59 @@ export function ShoppingScreen() {
           Ajoutez un article ou une recette au menu.
         </div>
       ) : (
-        <div className="list-head">
-          <p className="hint" style={{ fontWeight: 700 }}>
-            {toBuy} article{toBuy > 1 ? 's' : ''} à acheter · {checked.length} coché{checked.length > 1 ? 's' : ''}
+        <div className="shop-head">
+          <p className={`shop-count${added ? ' added' : ''}`}>
+            {added || (store ? `${checked.length} / ${rows.length} pris` : `${toBuy} article${toBuy > 1 ? 's' : ''} à acheter`)}
           </p>
-          <div className="row" style={{ gap: 6 }}>
-            <button className="chip qty-toggle" aria-pressed={showQty} onClick={() => setShowQty(!showQty)}>
-              Quantités
+          <button className="chip shop-chip" aria-pressed={showQty} onClick={() => setShowQty(!showQty)}>
+            Quantités
+          </button>
+          <button
+            className="chip shop-chip"
+            aria-label="Mode magasin"
+            aria-pressed={store}
+            onClick={() => {
+              setAddOpen(false);
+              setStore(!store);
+            }}
+          >
+            Magasin
+          </button>
+          {store && (
+            <button
+              id="open-add"
+              className="chip shop-chip shop-plus"
+              aria-label="Ajouter un article"
+              aria-expanded={addOpen}
+              onClick={() => {
+                // Affiché tout de suite : sur téléphone, le clavier ne s'ouvre que pendant l'appui.
+                flushSync(() => setAddOpen(!addOpen));
+                document.getElementById('new-item')?.focus();
+              }}
+            >
+              <PlusIcon size={18} />
             </button>
-            <button className="chip qty-toggle" aria-pressed={store} onClick={() => setStore(!store)}>
-              Mode magasin
-            </button>
-          </div>
+          )}
+        </div>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {added}
+      </span>
+
+      {store && rows.length > 0 && (
+        <div
+          className="bar store-bar"
+          role="progressbar"
+          aria-label="Dans le panier"
+          aria-valuemin={0}
+          aria-valuemax={rows.length}
+          aria-valuenow={checked.length}
+        >
+          <span style={{ width: `${(checked.length / rows.length) * 100}%` }} />
         </div>
       )}
 
-      {store && rows.length > 0 && (
-        <div className="store-progress">
-          <div
-            className="bar"
-            role="progressbar"
-            aria-label="Dans le panier"
-            aria-valuemin={0}
-            aria-valuemax={rows.length}
-            aria-valuenow={checked.length}
-          >
-            <span style={{ width: `${(checked.length / rows.length) * 100}%` }} />
-          </div>
-          <span className="sub">
-            {checked.length} / {rows.length} dans le panier{'wakeLock' in navigator ? ' · écran gardé allumé' : ''}
-          </span>
-        </div>
-      )}
+      {store && (addShown || rows.length === 0) && addForm}
 
       {store && toBuy === 0 && rows.length > 0 && (
         <div className="card stack" role="status">
@@ -434,28 +471,28 @@ export function ShoppingScreen() {
         </div>
       )}
 
-      {sections.map((s) => (
-        <section key={s.aisle} aria-label={s.aisle}>
-          <h2 className="section-title" style={{ marginBottom: 6 }}>
-            {s.aisle}
-          </h2>
-          <div className="list-card">{rowsOf(s.items)}</div>
-        </section>
-      ))}
+      {sections.length > 0 && (
+        <div className="list-card shop-list">
+          {sections.map((s) => (
+            <section key={s.aisle} aria-label={s.aisle}>
+              <h2 className="aisle-title">{s.aisle}</h2>
+              {rowsOf(s.items)}
+            </section>
+          ))}
+        </div>
+      )}
 
       {checked.length > 0 && (
-        <section aria-label="Dans le panier">
+        <section className="list-card shop-list" aria-label="Dans le panier">
           {store ? (
             <button className="section-toggle" aria-expanded={basketOpen} onClick={() => setBasketOpen(!basketOpen)}>
-              <span className="section-title">Dans le panier ({checked.length})</span>
+              <span>Dans le panier ({checked.length})</span>
               <ChevronRight size={18} />
             </button>
           ) : (
-            <h2 className="section-title" style={{ marginBottom: 6 }}>
-              Dans le panier
-            </h2>
+            <h2 className="aisle-title">Dans le panier ({checked.length})</h2>
           )}
-          {basketShown && <div className="list-card">{rowsOf(checked)}</div>}
+          {basketShown && rowsOf(checked)}
         </section>
       )}
 
@@ -465,7 +502,8 @@ export function ShoppingScreen() {
         </button>
       )}
 
-      {store && addForm}
+      {!store && <LastChange />}
+      {store && 'wakeLock' in navigator && <p className="hint">L’écran reste allumé pendant les courses.</p>}
 
       {editing && <ItemSheet row={editing} onClose={() => setEditing(null)} />}
     </div>

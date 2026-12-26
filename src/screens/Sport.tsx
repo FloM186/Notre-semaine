@@ -6,6 +6,7 @@ import { initials } from '../ui/kit';
 import { ActivityTypesManager } from './ActivityTypes';
 import { BadgesSection } from './Badges';
 import { StarsChart } from './StarsChart';
+import { YearlyCard } from './Yearly';
 
 function ProgressRow({ label, done, planned, quota, color }: { label: string; done: number; planned: number; quota: number; color: string }) {
   if (quota === 0) return null;
@@ -76,6 +77,11 @@ export function SportScreen({ onOpenFamily }: { onOpenFamily: () => void }) {
           {people.map((p) => (
             <MemberCard key={p.member.id} p={p} />
           ))}
+        </>
+      )}
+      <YearlyCard />
+      {people.length > 0 && (
+        <>
           <StarsChart />
           <BadgesSection />
         </>

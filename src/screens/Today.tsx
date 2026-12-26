@@ -5,6 +5,9 @@ import { useBadges } from '../data/badges';
 import { startShopping } from '../data/session';
 import { useFamily } from '../data/store';
 import { db } from '../firebase';
+import { useOutings } from '../data/outings';
+import { earnsStar } from '../lib/activities';
+import { yearlyDefs } from '../lib/yearly';
 import { recapIsEmpty, reviewYear, weekRecap, yearReview, type YearReview } from '../lib/review';
 import { familyProgress } from '../lib/stars';
 import type { AgendaItem, MenuEntry, Slot } from '../lib/types';
@@ -45,6 +48,7 @@ export function TodayScreen({ onGo, onPrepare, onKid }: { onGo: Go; onPrepare: (
   const activities = todayItems.filter((i) => i.kind !== 'meal');
   const toBuy = groupRows(items).filter((r) => !r.checked).length;
   const { people } = familyProgress(members, current);
+  const yearly = useOutings();
   const date = DAY.format(new Date());
 
   return (
@@ -140,6 +144,14 @@ export function TodayScreen({ onGo, onPrepare, onKid }: { onGo: Go; onPrepare: (
               </strong>
             </span>
           ))}
+          {yearly.ready && yearly.outings.length > 0 && (
+            <span className="row today-yearly" style={{ gap: 8 }}>
+              <span style={{ fontWeight: 700, minWidth: 0, flex: 1 }}>Sorties de l’année</span>
+              <strong>
+                {yearly.done}/{yearly.outings.length}
+              </strong>
+            </span>
+          )}
         </button>
       )}
     </div>
@@ -161,7 +173,7 @@ function TodayActivity({ item }: { item: AgendaItem }) {
         onClick={() => {
           setAgendaDone(data.fid, item, !item.done);
           if (!item.done) {
-            const star = ['sport', 'stretch', 'date'].includes(item.kind);
+            const star = earnsStar(item, data.family);
             playSound(star ? 'star' : 'check');
             vibrate(star ? 'star' : 'check');
           }
@@ -242,7 +254,7 @@ function YearReviewCard() {
 }
 
 function YearReviewSheet({ year, onClose }: { year: number; onClose: () => void }) {
-  const { fid, members } = useFamily();
+  const { fid, members, family } = useFamily();
   const [review, setReview] = useState<YearReview | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -257,11 +269,12 @@ function YearReviewSheet({ year, onClose }: { year: number; onClose: () => void 
             members,
             a.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AgendaItem, 'id'>) })),
             m.docs.map((d) => d.data() as MenuEntry),
+            yearlyDefs(family),
           ),
         ),
       )
       .catch(() => setError('Bilan indisponible pour l’instant (connexion ?).'));
-  }, [fid, year, members]);
+  }, [fid, year, members, family]);
 
   return (
     <Sheet title={`Votre année ${year}`} onClose={onClose} tall>
@@ -305,6 +318,19 @@ function YearReviewSheet({ year, onClose }: { year: number; onClose: () => void 
               </ul>
             </section>
           ))}
+          {review.outings.length > 0 && (
+            <section className="card stack" aria-label="Sorties de l’année">
+              <strong>Sorties de l’année</strong>
+              <ul className="recap-list">
+                {review.outings.map((o) => (
+                  <li key={o.label}>
+                    {o.label}
+                    {o.count > 1 ? ` (${o.count} fois)` : ''}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {review.topRecipes.length > 0 && (
             <section className="card stack" aria-label="Recettes préférées">
               <strong>Recettes préférées</strong>

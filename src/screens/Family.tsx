@@ -15,6 +15,7 @@ import {
   renameFamily,
   renewJoinCode,
   revokeEmail,
+  patchMember,
   saveMember,
   savePantry,
 } from '../data/actions';
@@ -231,7 +232,7 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
   const { fid } = useFamily();
   const toast = useToast();
   const [name, setName] = useState(member.name);
-  const save = (patch: Partial<Member>) => saveMember(fid, { ...member, ...patch });
+  const save = (patch: Parameters<typeof patchMember>[2]) => patchMember(fid, member.id, patch);
 
   return (
     <div className="card stack">
@@ -265,15 +266,15 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
       </div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span style={{ fontWeight: 700 }}>Sport / semaine</span>
-        <Stepper value={member.quotas?.sport ?? 0} max={7} label={`Séances de sport de ${member.name}`} onChange={(v) => save({ quotas: { ...member.quotas, sport: v } })} />
+        <Stepper value={member.quotas?.sport ?? 0} max={7} label={`Séances de sport de ${member.name}`} onChange={(v) => save({ quotas: { sport: v } })} />
       </div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span style={{ fontWeight: 700 }}>Étirements / semaine</span>
-        <Stepper value={member.quotas?.stretch ?? 0} max={7} label={`Séances d’étirements de ${member.name}`} onChange={(v) => save({ quotas: { ...member.quotas, stretch: v } })} />
+        <Stepper value={member.quotas?.stretch ?? 0} max={7} label={`Séances d’étirements de ${member.name}`} onChange={(v) => save({ quotas: { stretch: v } })} />
       </div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span style={{ fontWeight: 700 }}>Dates / semaine</span>
-        <Stepper value={quotasOf(member).date} max={7} label={`Dates de ${member.name}`} onChange={(v) => save({ quotas: { ...quotasOf(member), date: v } })} />
+        <Stepper value={quotasOf(member).date} max={7} label={`Dates de ${member.name}`} onChange={(v) => save({ quotas: { date: v } })} />
       </div>
       {!member.uid && (
         <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -282,7 +283,7 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
             value={quotasOf(member).tasks}
             max={14}
             label={`Petites tâches de ${member.name}`}
-            onChange={(v) => save({ quotas: { ...quotasOf(member), tasks: v } })}
+            onChange={(v) => save({ quotas: { tasks: v } })}
           />
         </div>
       )}

@@ -20,6 +20,7 @@ export function ActivityTypeForm({
   const used = Object.keys(family.activityTypes ?? {}).length;
   const [label, setLabel] = useState(initial?.label ?? '');
   const [color, setColor] = useState(initial?.color ?? used % CUSTOM_COLORS.length);
+  const [yearly, setYearly] = useState(Boolean(initial?.yearly));
 
   return (
     <form
@@ -29,10 +30,13 @@ export function ActivityTypeForm({
         e.preventDefault();
         const l = label.trim();
         if (!l) return;
-        const t: ActivityType = { id: initial?.id ?? newId(), label: l, color };
+        const t: ActivityType = { id: initial?.id ?? newId(), label: l, color, yearly };
         saveActivityType(fid, t);
         toast(initial ? `Activité renommée : ${l}` : `Nouvelle activité : ${l}`);
-        if (!initial) setLabel('');
+        if (!initial) {
+          setLabel('');
+          setYearly(false);
+        }
         onDone?.(t);
       }}
     >
@@ -54,6 +58,10 @@ export function ActivityTypeForm({
           />
         ))}
       </div>
+      <label className="switch-row">
+        <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
+        Sortie de l’année (à faire au moins une fois par an)
+      </label>
       <button className="btn btn-primary" type="submit" disabled={!label.trim()}>
         {submitLabel}
       </button>
