@@ -48,6 +48,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await dlg.getByRole('button', { name: 'Moins : Séances de sport de Papa' }).click();
   await dlg.getByRole('button', { name: 'Moins : Séances d’étirements de Papa' }).click();
   await dlg.getByRole('button', { name: 'Moins : Dates de Papa' }).click();
+  await dlg.getByRole('button', { name: 'Moins : Balades de Papa' }).click();
   await dlg.getByRole('button', { name: 'Fermer' }).click();
 
   const maman = await page();

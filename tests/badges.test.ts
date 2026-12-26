@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { badgesOf, emptySummary, foldWeeks, liveCounters, liveFamily, newBadges } from '../src/lib/badges';
 import type { AgendaItem, Member } from '../src/lib/types';
 
-const papa: Member = { id: 'p', name: 'Papa', color: '#000', uid: 'p', quotas: { sport: 2, stretch: 0, date: 0 } };
-const maman: Member = { id: 'm', name: 'Maman', color: '#111', uid: 'm', quotas: { sport: 1, stretch: 0, date: 0 } };
+const papa: Member = { id: 'p', name: 'Papa', color: '#000', uid: 'p', quotas: { sport: 2, stretch: 0, date: 0, walk: 0 } };
+const maman: Member = { id: 'm', name: 'Maman', color: '#111', uid: 'm', quotas: { sport: 1, stretch: 0, date: 0, walk: 0 } };
 
 let n = 0;
 const sport = (week: string, memberId: string, done = true): AgendaItem => ({
@@ -29,8 +29,8 @@ describe('résumé des badges', () => {
     ];
     const s = foldWeeks(emptySummary(), [papa, maman], items, '2026-W50');
     expect(s.through).toBe('2026-W50');
-    expect(s.members.p).toEqual({ sport: 4, stretch: 0, date: 0, tasks: 0, perfect: 2, streak: 1, best: 1 });
-    expect(s.members.m).toEqual({ sport: 1, stretch: 0, date: 0, tasks: 0, perfect: 1, streak: 0, best: 1 });
+    expect(s.members.p).toEqual({ sport: 4, stretch: 0, date: 0, walk: 0, tasks: 0, perfect: 2, streak: 1, best: 1 });
+    expect(s.members.m).toEqual({ sport: 1, stretch: 0, date: 0, walk: 0, tasks: 0, perfect: 1, streak: 0, best: 1 });
     expect(s.family).toBe(1);
   });
 

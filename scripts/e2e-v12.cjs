@@ -187,10 +187,10 @@ const expect = (c, m) => {
   const papa = page.locator('.card', { hasText: 'Papa' }).first();
   await papa.getByText('Date ❤️').waitFor();
   expect((await papa.locator('.progress-head', { hasText: 'Date' }).innerText()).includes('1 / 1'), 'date fait compté pour Papa');
-  await papa.getByRole('img', { name: '1 étoile sur 4' }).waitFor();
+  await papa.getByRole('img', { name: '1 étoile sur 5' }).waitFor();
   expect((await page.getByText('Au programme').count()) === 0, 'plus de liste « Au programme »');
   await shot('23-activites');
-  log('Onglet Activités épuré : le date « fait » pour tout le monde rapporte une étoile à Papa (1 / 4)');
+  log('Onglet Activités épuré : le date « fait » pour tout le monde rapporte une étoile à Papa (1 / 5)');
 
   // 10. Retirer du menu depuis le bandeau
   await tab('Semaine').click();

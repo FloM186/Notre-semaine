@@ -60,6 +60,8 @@ export interface Quotas {
   stretch: number;
   /** Absent sur les anciens profils : 1 pour un compte, 0 pour un enfant. */
   date?: number;
+  /** Balades. Absent : 1 pour un compte, 0 pour un enfant. */
+  walk?: number;
   /** Petites tâches (ranger, mettre la table…), surtout pour les enfants. Absent : 0. */
   tasks?: number;
 }
@@ -70,6 +72,8 @@ export interface ActivityOverride {
   /** Index dans CUSTOM_COLORS ; absent = couleur d'origine. */
   color?: number;
   hidden?: boolean;
+  /** Sortie de l'année : nombre de fois par an, si la famille l'a changé. */
+  yearlyGoal?: number;
 }
 
 export interface Member {
@@ -131,7 +135,7 @@ export interface MenuEntry {
 }
 
 export type Slot = 'matin' | 'midi' | 'aprem' | 'soir';
-export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'hobby' | 'batch' | 'task' | 'show' | 'zoo' | 'park' | 'custom';
+export type ActivityKind = 'sport' | 'stretch' | 'date' | 'walk' | 'family' | 'hobby' | 'batch' | 'task' | 'show' | 'zoo' | 'park' | 'holiday' | 'sea' | 'custom';
 
 /** Type d'activité créé par la famille (« Piscine », « Jardinage »…). */
 export interface ActivityType {
@@ -141,6 +145,8 @@ export interface ActivityType {
   color: number;
   /** « Sortie de l'année » : à faire au moins une fois par an. */
   yearly?: boolean;
+  /** Nombre de fois par an (absent : 1). */
+  yearlyGoal?: number;
 }
 export type AgendaKind = 'meal' | ActivityKind;
 

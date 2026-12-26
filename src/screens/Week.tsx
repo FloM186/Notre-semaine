@@ -10,6 +10,7 @@ import {
 import { useFamily, type FamilyData } from '../data/store';
 import { activityDef, activityLabel, allActivities, earnsStar, type ActivityDef } from '../lib/activities';
 import type { AgendaItem, MenuEntry, Recipe, Slot } from '../lib/types';
+import { quotasOf } from '../lib/stars';
 import { SLOTS, slotLabel, todayKey, weekDays, type WeekDay } from '../lib/week';
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from '../ui/Icons';
 import { Sheet, tint, useToast } from '../ui/kit';
@@ -19,7 +20,7 @@ import { vibrate } from '../ui/haptics';
 import { ComposeSheet, useAddToWeek, useRemoveFromMenu } from './Recipes';
 
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, show: 3, zoo: 3, park: 3, family: 3, walk: 4, hobby: 5, batch: 5, sport: 6, stretch: 7 };
+const KIND_ORDER: Record<string, number> = { meal: 0, task: 1, date: 2, show: 3, zoo: 3, park: 3, holiday: 3, sea: 3, family: 3, walk: 4, hobby: 5, batch: 5, sport: 6, stretch: 7 };
 
 type Data = Pick<FamilyData, 'menu' | 'recipesById' | 'family'>;
 
@@ -258,7 +259,8 @@ function SlotSheet({ day, slot, onClose }: { day: WeekDay; slot: Slot; onClose: 
   const title = `${day.long} ${day.dayOfMonth} · ${slotLabel(slot)}`;
   const base = { week, date: day.key, slot };
   const keyOf = (d: ActivityDef) => (d.activityId ? `custom:${d.activityId}` : d.kind);
-  const defs = allActivities(data.family);
+  // Une activité qui est un objectif de la semaine reste proposée, même si elle avait été supprimée.
+  const defs = allActivities(data.family, true).filter((d) => !d.hidden || members.some((m) => ((quotasOf(m) as unknown as Record<string, number>)[d.kind] ?? 0) > 0));
   const def = defs.find((d) => keyOf(d) === selected);
   const kind = def?.kind;
   const isTask = kind === 'task';

@@ -44,7 +44,7 @@ export function recapIsEmpty(r: WeekRecap): boolean {
 
 export interface YearReview {
   year: number;
-  people: Array<{ member: Member; sport: number; stretch: number; date: number; stars: number; perfectWeeks: number }>;
+  people: Array<{ member: Member; sport: number; stretch: number; date: number; walk: number; stars: number; perfectWeeks: number }>;
   stars: number;
   /** Semaines où toute la famille a atteint ses objectifs. */
   familyPerfectWeeks: number;
@@ -67,6 +67,7 @@ export function yearReview(year: number, members: Member[], agenda: AgendaItem[]
       let sport = 0;
       let stretch = 0;
       let date = 0;
+      let walk = 0;
       let stars = 0;
       let perfectWeeks = 0;
       for (const list of byWeek.values()) {
@@ -74,12 +75,13 @@ export function yearReview(year: number, members: Member[], agenda: AgendaItem[]
         sport += p.sportDone;
         stretch += p.stretchDone;
         date += p.dateDone;
+        walk += p.walkDone;
         stars += p.stars;
         if (p.maxStars > 0 && p.stars === p.maxStars) perfectWeeks++;
       }
-      return { member, sport, stretch, date, stars, perfectWeeks };
+      return { member, sport, stretch, date, walk, stars, perfectWeeks };
     })
-    .filter((p) => p.sport + p.stretch + p.date + p.stars > 0);
+    .filter((p) => p.sport + p.stretch + p.date + p.walk + p.stars > 0);
 
   let familyPerfectWeeks = 0;
   for (const list of byWeek.values()) {

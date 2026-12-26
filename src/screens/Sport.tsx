@@ -32,8 +32,8 @@ function ProgressRow({ label, done, planned, quota, color }: { label: string; do
 function MemberCard({ p }: { p: MemberProgress }) {
   const { family } = useFamily();
   const { member, quotas } = p;
-  const label = (kind: 'sport' | 'stretch' | 'date') => activityDef(kind, family)?.label ?? kind;
-  const color = (kind: 'sport' | 'stretch' | 'date') => activityDef(kind, family)?.strong ?? 'var(--muted)';
+  const label = (kind: 'sport' | 'stretch' | 'date' | 'walk') => activityDef(kind, family)?.label ?? kind;
+  const color = (kind: 'sport' | 'stretch' | 'date' | 'walk') => activityDef(kind, family)?.strong ?? 'var(--muted)';
   return (
     <div className="card stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -52,6 +52,7 @@ function MemberCard({ p }: { p: MemberProgress }) {
       <ProgressRow label={label('sport')} done={p.sportDone} planned={p.sportPlanned} quota={quotas.sport} color={color('sport')} />
       <ProgressRow label={label('stretch')} done={p.stretchDone} planned={p.stretchPlanned} quota={quotas.stretch} color={color('stretch')} />
       <ProgressRow label={label('date')} done={p.dateDone} planned={p.datePlanned} quota={quotas.date} color={color('date')} />
+      <ProgressRow label={label('walk')} done={p.walkDone} planned={p.walkPlanned} quota={quotas.walk} color={color('walk')} />
       <ProgressRow label="Petites tâches" done={p.tasksDone} planned={p.tasksPlanned} quota={quotas.tasks} color={activityDef('task', family)?.strong ?? 'var(--muted)'} />
     </div>
   );

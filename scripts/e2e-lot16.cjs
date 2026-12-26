@@ -114,7 +114,7 @@ const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   // 4. Sorties de l'année : compteur à part, étoiles de la semaine inchangées
   await tab('Activités').click();
   const card = p.getByRole('region', { name: 'Sorties de l’année' });
-  await card.getByText('0 / 3').waitFor();
+  await card.getByText('0 / 9').waitFor();
   const weekStars = await p.locator('.stars-pill').innerText();
   await card.getByRole('button', { name: /^Zoo/ }).click();
   let sheet = p.getByRole('dialog', { name: 'Zoo' });
@@ -122,7 +122,7 @@ const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   await axe('fiche sortie');
   await shot('163-fiche-sortie');
   await sheet.getByRole('button', { name: 'C’est fait !' }).click();
-  await card.getByText('1 / 3').waitFor();
+  await card.getByText('1 / 9').waitFor();
   await card.getByRole('button', { name: /^Zoo ?Faite le / }).waitFor();
   expect((await p.locator('.stars-pill').innerText()) === weekStars, 'étoiles de la semaine inchangées');
   // Prévue l'an prochain : ne compte pas encore.
@@ -132,19 +132,45 @@ const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   await sheet.getByLabel('Date').fill(key(next));
   await sheet.getByRole('button', { name: 'Prévoir à cette date' }).click();
   await card.getByRole('button', { name: new RegExp(`Ballet ou spectacle ?Prévue le 10 févr. ${next.getFullYear()}`) }).waitFor();
-  await card.getByText('1 / 3').waitFor();
+  await card.getByText('1 / 9').waitFor();
   await card.scrollIntoViewIfNeeded();
   await p.waitForTimeout(3000);
   await axe('activités');
   await shot('164-sorties');
-  log('Sorties de l’année : zoo fait (1 / 3), ballet prévu l’an prochain, étoiles de la semaine inchangées');
+  log('Sorties de l’année : zoo fait (1 / 9), ballet prévu l’an prochain, étoiles de la semaine inchangées');
+
+  // La mer : 5 fois dans l'année, une étoile à chaque fois ; vacances avec toute la famille.
+  await card.getByRole('button', { name: /^Voir la mer ?À faire 5 fois/ }).click();
+  sheet = p.getByRole('dialog', { name: 'Voir la mer' });
+  await sheet.getByText('Objectif : 5 fois dans l’année').waitFor();
+  await sheet.getByRole('button', { name: 'C’est fait !' }).click();
+  await card.getByRole('button', { name: /^Voir la mer ?1 fois sur 5/ }).waitFor();
+  await card.getByText('2 / 9').waitFor();
+  await card.getByRole('button', { name: /^Vacances avec toute la famille ?À faire/ }).waitFor();
+  await axe('activités, mer');
+  await shot('166-mer');
+  // Objectif réglable, puis remis comme avant ; la mer du jour est enlevée (avec sa fiche).
+  await card.getByRole('button', { name: /^Voir la mer/ }).click();
+  await sheet.getByRole('button', { name: /^Enlever Voir la mer/ }).click();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+  await card.getByText('1 / 9').waitFor();
+  const goals = p.locator('.card', { has: p.getByLabel('Activité', { exact: true }) });
+  await goals.getByLabel('Activité', { exact: true }).selectOption('sea');
+  await goals.getByRole('button', { name: 'Moins : Fois par an' }).click();
+  await goals.getByRole('button', { name: 'Enregistrer' }).click();
+  await card.getByText('1 / 8').waitFor();
+  await goals.getByRole('button', { name: 'Plus : Fois par an' }).click();
+  await goals.getByRole('button', { name: 'Enregistrer' }).click();
+  await card.getByText('1 / 9').waitFor();
+  await goals.getByLabel('Activité', { exact: true }).selectOption('new');
+  log('Voir la mer : 1 fois sur 5, objectif réglable ; vacances avec toute la famille à faire');
 
   // 5. Sortie personnalisée, puis soirée sans écran depuis un créneau
   const manager = p.locator('.card', { has: p.getByLabel('Activité', { exact: true }) });
   await manager.getByLabel('Nom de l’activité').fill('Musée');
   await manager.getByLabel(/^Sortie de l’année/).check();
   await manager.getByRole('button', { name: 'Créer l’activité' }).click();
-  await card.getByText('1 / 4').waitFor();
+  await card.getByText('1 / 10').waitFor();
   await tab('Semaine').click();
   const day = DAYS[new Date().getDay()];
   await p.getByRole('button', { name: new RegExp(`^${day} \\d+ \\S+, après-midi : .*Zoo`) }).waitFor();
@@ -165,15 +191,41 @@ const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   const planned = await sheet.locator('.list-card').first().evaluate((e) => [e.clientHeight, e.scrollHeight]);
   expect(planned[0] >= planned[1] && planned[0] > 40, `créneau : liste du haut écrasée (${planned})`);
   await sheet.getByRole('button', { name: 'Fermer' }).click();
-  log('Sortie créée « Musée » (1 / 4) ; « Soirée sans écran » ajoutée depuis un créneau');
+  log('Sortie créée « Musée » (1 / 10) ; « Soirée sans écran » ajoutée depuis un créneau');
 
   // 6. Accueil : compteur, et la sortie décochée ne compte plus
   await tab('Accueil').click();
   const stars = p.getByRole('button', { name: /^Étoiles de la semaine/ });
-  await stars.getByText('1/4', { exact: true }).waitFor();
+  await stars.getByText('1/10', { exact: true }).waitFor();
   await p.getByRole('button', { name: 'Zoo : fait' }).click();
-  await stars.getByText('0/4', { exact: true }).last().waitFor();
-  log('Accueil : « Sorties de l’année 1/4 », puis 0/4 si on décoche le zoo');
+  await stars.getByText('0/10', { exact: true }).waitFor();
+  log('Accueil : « Sorties de l’année 1/10 », puis 0/10 si on décoche le zoo');
+
+  // 7. Balade : objectif de la semaine, une balade tous ensemble donne son étoile
+  await tab('Activités').click();
+  const papa = p.locator('.card', { hasText: 'Papa' }).first();
+  expect((await papa.locator('.progress-head', { hasText: 'Balade' }).innerText()).includes('0 / 1'), 'objectif balade 0 / 1');
+  await tab('Semaine').click();
+  await p.getByRole('button', { name: new RegExp(`^${day} \\d+ \\S+, matin`) }).click();
+  sheet = p.getByRole('dialog');
+  await sheet.getByRole('radio', { name: 'Balade' }).click();
+  await sheet.getByRole('button', { name: 'Ajouter « Balade »' }).click();
+  await tab('Accueil').click();
+  await p.getByRole('button', { name: 'Balade : à faire' }).click();
+  await tab('Activités').click();
+  await papa.locator('.progress-head', { hasText: 'Balade' }).getByText('1 / 1').waitFor();
+  await papa.getByRole('img', { name: '1 étoile sur 5' }).waitFor();
+  await p.evaluate(() => (document.querySelector('main').scrollTop = 0));
+  await shot('167-balade');
+  log('Balade : objectif de la semaine (1 / 1), une étoile sur 5 pour Papa');
+
+  // 8. Supprimer « Balade » retire aussi son objectif ; « Annuler » remet tout
+  await goals.getByLabel('Activité', { exact: true }).selectOption('walk');
+  await goals.getByRole('button', { name: 'Supprimer cette activité' }).click();
+  await papa.getByRole('img', { name: '0 étoile sur 4' }).waitFor();
+  await p.locator('.toast').getByRole('button', { name: 'Annuler' }).click();
+  await papa.getByRole('img', { name: '1 étoile sur 5' }).waitFor();
+  log('Supprimer « Balade » retire son objectif, « Annuler » le remet');
 
   expect(errors.length === 0, `erreurs JS : ${errors.join(' | ')}`);
   log('Aucune erreur JavaScript');

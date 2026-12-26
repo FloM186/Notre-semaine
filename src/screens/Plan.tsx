@@ -9,7 +9,7 @@ import { SLOTS, todayKey, weekDays, weekNumber, weekRangeLabel, type WeekDay } f
 import { groupRows } from './Shopping';
 import { Sheet, tint } from '../ui/kit';
 
-type Kind = 'sport' | 'stretch' | 'date';
+type Kind = 'sport' | 'stretch' | 'date' | 'walk';
 type Spot = `${string}|${Slot}`;
 
 /**
@@ -87,7 +87,8 @@ export function PrepareWeekSheet({ onClose, onGo }: { onClose: () => void; onGo:
   /* Objectifs : ce qui est déjà prévu cette semaine, et ce qu'il reste à prévoir. */
   const goals = useMemo(() => {
     const out: Array<{ key: string; kind: Kind; memberId?: string; label: string; quota: number; already: number }> = [];
-    let dateQuota = 0;
+    // Dates et balades se prévoient pour tout le monde : l'objectif le plus haut suffit.
+    const shared = { date: 0, walk: 0 };
     for (const m of members) {
       const q = quotasOf(m);
       for (const kind of ['sport', 'stretch'] as const) {
@@ -95,11 +96,13 @@ export function PrepareWeekSheet({ onClose, onGo }: { onClose: () => void; onGo:
         const already = agenda.filter((a) => a.kind === kind && a.memberId === m.id).length;
         out.push({ key: `${kind}:${m.id}`, kind, memberId: m.id, label: `${activityDef(kind, family)?.label ?? kind} · ${m.name}`, quota: q[kind], already });
       }
-      dateQuota = Math.max(dateQuota, q.date);
+      shared.date = Math.max(shared.date, q.date);
+      shared.walk = Math.max(shared.walk, q.walk);
     }
-    if (dateQuota) {
-      const already = agenda.filter((a) => a.kind === 'date').length;
-      out.push({ key: 'date:', kind: 'date', label: `${activityDef('date', family)?.label ?? 'Date'} · tout le monde`, quota: dateQuota, already });
+    for (const kind of ['date', 'walk'] as const) {
+      if (!shared[kind]) continue;
+      const already = agenda.filter((a) => a.kind === kind).length;
+      out.push({ key: `${kind}:`, kind, label: `${activityDef(kind, family)?.label ?? kind} · tout le monde`, quota: shared[kind], already });
     }
     return out;
   }, [members, agenda, family]);

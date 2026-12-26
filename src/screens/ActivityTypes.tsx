@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { deleteActivityType, newId, saveActivityOverride, saveActivityType } from '../data/actions';
+import { deleteActivityType, newId, patchMember, saveActivityOverride, saveActivityType } from '../data/actions';
 import { useFamily } from '../data/store';
 import { ACTIVITIES, CUSTOM_COLORS, allActivities, type ActivityDef } from '../lib/activities';
 import type { ActivityOverride, ActivityType } from '../lib/types';
-import { useToast } from '../ui/kit';
+import { quotasOf } from '../lib/stars';
+import { Stepper, useToast } from '../ui/kit';
 
 /** Création ou modification d'un type d'activité : un nom et une couleur. */
 export function ActivityTypeForm({
@@ -21,6 +22,7 @@ export function ActivityTypeForm({
   const [label, setLabel] = useState(initial?.label ?? '');
   const [color, setColor] = useState(initial?.color ?? used % CUSTOM_COLORS.length);
   const [yearly, setYearly] = useState(Boolean(initial?.yearly));
+  const [goal, setGoal] = useState(initial?.yearlyGoal ?? 1);
 
   return (
     <form
@@ -30,12 +32,13 @@ export function ActivityTypeForm({
         e.preventDefault();
         const l = label.trim();
         if (!l) return;
-        const t: ActivityType = { id: initial?.id ?? newId(), label: l, color, yearly };
+        const t: ActivityType = { id: initial?.id ?? newId(), label: l, color, yearly, yearlyGoal: yearly ? goal : undefined };
         saveActivityType(fid, t);
         toast(initial ? `Activité renommée : ${l}` : `Nouvelle activité : ${l}`);
         if (!initial) {
           setLabel('');
           setYearly(false);
+          setGoal(1);
         }
         onDone?.(t);
       }}
@@ -62,10 +65,21 @@ export function ActivityTypeForm({
         <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
         Sortie de l’année (à faire au moins une fois par an)
       </label>
+      {yearly && <YearlyGoal value={goal} onChange={setGoal} />}
       <button className="btn btn-primary" type="submit" disabled={!label.trim()}>
         {submitLabel}
       </button>
     </form>
+  );
+}
+
+/** « Fois par an » : objectif d'une sortie de l'année. */
+function YearlyGoal({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="row" style={{ justifyContent: 'space-between' }}>
+      <span style={{ fontWeight: 700 }}>Fois par an</span>
+      <Stepper value={value} min={1} max={52} label="Fois par an" onChange={onChange} />
+    </div>
   );
 }
 
@@ -120,6 +134,9 @@ function CustomEditor({ type, onDeleted }: { type: ActivityType; onDeleted: () =
   );
 }
 
+type GoalKind = 'sport' | 'stretch' | 'date' | 'walk';
+const isGoal = (kind: string): kind is GoalKind => ['sport', 'stretch', 'date', 'walk'].includes(kind);
+
 /** Activité de base : nom et couleur modifiables, suppression réversible (elle est seulement masquée). */
 function BuiltinEditor({ kind }: { kind: string }) {
   const { fid, family } = useFamily();
@@ -128,6 +145,7 @@ function BuiltinEditor({ kind }: { kind: string }) {
   const o = family.activityOverrides?.[kind];
   const [label, setLabel] = useState(o?.label ?? base.label);
   const [color, setColor] = useState<number | undefined>(o?.color);
+  const [goal, setGoal] = useState(o?.yearlyGoal ?? base.goal ?? 1);
   const save = (next: ActivityOverride) => saveActivityOverride(fid, kind, next);
 
   return (
@@ -137,7 +155,7 @@ function BuiltinEditor({ kind }: { kind: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         const l = label.trim();
-        save({ ...o, label: l && l !== base.label ? l : undefined, color });
+        save({ ...o, label: l && l !== base.label ? l : undefined, color, yearlyGoal: goal !== (base.goal ?? 1) ? goal : undefined });
         toast(`Activité enregistrée : ${l || base.label}`);
       }}
     >
@@ -168,6 +186,7 @@ function BuiltinEditor({ kind }: { kind: string }) {
           />
         ))}
       </div>
+      {base.yearly && <YearlyGoal value={goal} onChange={setGoal} />}
       <button className="btn btn-primary" type="submit">
         Enregistrer
       </button>
@@ -177,7 +196,8 @@ function BuiltinEditor({ kind }: { kind: string }) {
           className="btn"
           onClick={() => {
             save({ ...o, hidden: false });
-            toast(`« ${label || base.label} » est de nouveau proposée`);
+            const noGoal = isGoal(kind) && Object.values(family.members).every((m) => quotasOf(m)[kind] === 0);
+            toast(`« ${label || base.label} » est de nouveau proposée${noGoal ? ' (objectif de la semaine à régler dans Réglages, Famille)' : ''}`);
           }}
         >
           Rétablir cette activité
@@ -189,9 +209,19 @@ function BuiltinEditor({ kind }: { kind: string }) {
           onClick={() => {
             const before = o ?? null;
             save({ ...o, hidden: true });
+            // Un objectif de la semaine sur une activité supprimée serait impossible à atteindre.
+            const goals = isGoal(kind)
+              ? Object.values(family.members)
+                  .filter((m) => quotasOf(m)[kind] > 0)
+                  .map((m) => ({ id: m.id, was: m.quotas?.[kind] }))
+              : [];
+            if (isGoal(kind)) goals.forEach((g) => patchMember(fid, g.id, { quotas: { [kind]: 0 } }));
             toast(`« ${label || base.label} » n’est plus proposée (les activités déjà prévues restent)`, {
               label: 'Annuler',
-              run: () => saveActivityOverride(fid, kind, before),
+              run: () => {
+                saveActivityOverride(fid, kind, before);
+                goals.forEach((g) => patchMember(fid, g.id, { quotas: { [kind]: g.was } }));
+              },
             });
           }}
         >

@@ -38,14 +38,15 @@ const covered = (p, scope) =>
     return out;
   }, scope);
 
+// Texte à 130 % : tailles relevées d'abord, appliquées ensuite (sinon 1,3 se multiplie d'un parent à l'autre).
 const scale = (p) =>
   p.evaluate(() => {
-    document.querySelectorAll('body *').forEach((el) => {
-      if (el.dataset.scaled) return;
-      el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * 1.3}px`;
-      el.dataset.scaled = '1';
-    });
+    const all = [...document.querySelectorAll('body *')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)]);
+    all.forEach(([el, size]) => (el.style.fontSize = `${size * 1.3}px`));
   });
+
+// Position finale du message : on attend la fin de son animation.
+const settled = (p) => p.evaluate(() => Promise.all(document.querySelector('.toast').getAnimations().map((a) => a.finished.catch(() => {}))).then(() => {}));
 
 (async () => {
   const browser = await chromium.launch();
@@ -100,8 +101,11 @@ const scale = (p) =>
     await dlg.getByRole('button', { name: 'Supprimer ce profil' }).click();
     await toast.getByText('Profil « Zoé » supprimé').waitFor();
     await scale(p);
+    await settled(p);
     const hidden130 = await covered(p, '.sheet');
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/msg-${name}-reglages-130.png` });
+    const [t130, s130] = await Promise.all([toast.boundingBox(), dlg.boundingBox()]);
+    expect(t130.y + t130.height <= s130.y, `${name} 130 % : le message dépasse sur la fenêtre (${Math.round(t130.y + t130.height)} > ${Math.round(s130.y)})`);
     expect(hidden130.length === 0, `${name} 130 % : le message masque ${hidden130.join(', ')}`);
     await toast.getByRole('button', { name: 'Annuler' }).click();
     await dlg.getByRole('button', { name: 'Supprimer ce profil' }).waitFor();

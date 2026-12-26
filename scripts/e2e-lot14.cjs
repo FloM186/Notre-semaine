@@ -63,6 +63,7 @@ const stamp = Date.now();
   await dayChips.nth(1).click();
   await sheet.getByText(/objectif 2, prévu 2/).waitFor();
   await sheet.getByRole('group', { name: /^Jours : Date/ }).getByRole('button').first().click();
+  await sheet.getByRole('group', { name: 'Jours : Balade · tout le monde' }).waitFor();
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/142-seances.png` });
   await sheet.getByRole('button', { name: 'Ajouter les séances' }).click();
   log('Séances : sport deux jours (objectif 2, prévu 2) et un date, le matin');

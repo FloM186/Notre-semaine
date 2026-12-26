@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { db } from '../firebase';
 import type { AgendaItem } from '../lib/types';
 import { todayKey } from '../lib/week';
-import { outingsDone, outingsOf, yearlyDefs, type Outing } from '../lib/yearly';
+import { outingsDone, outingsGoal, outingsOf, yearlyDefs, type Outing } from '../lib/yearly';
 import { useFamily } from './store';
 
 /**
  * Sorties de l'année en cours, en direct. On ne lit que ces activités-là
  * (quelques lignes par an), jamais tout l'agenda.
  */
-export function useOutings(): { year: number; outings: Outing[]; done: number; ready: boolean } {
+export function useOutings(): { year: number; outings: Outing[]; done: number; total: number; ready: boolean } {
   const { fid, family } = useFamily();
   const today = todayKey();
   const year = Number(today.slice(0, 4));
@@ -33,7 +33,7 @@ export function useOutings(): { year: number; outings: Outing[]; done: number; r
 
   return useMemo(() => {
     const outings = outingsOf(defs, [...(byKind ?? []), ...(byId ?? [])], year, today);
-    return { year, outings, done: outingsDone(outings), ready: byKind !== null && byId !== null };
+    return { year, outings, done: outingsDone(outings), total: outingsGoal(outings), ready: byKind !== null && byId !== null };
   }, [defs, byKind, byId, year, today]);
 }
 

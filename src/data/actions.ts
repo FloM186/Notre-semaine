@@ -96,7 +96,7 @@ export function normalizeCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-const DEFAULT_QUOTAS: Quotas = { sport: 2, stretch: 1, date: 1 };
+const DEFAULT_QUOTAS: Quotas = { sport: 2, stretch: 1, date: 1, walk: 1 };
 
 export async function createFamily(user: User, familyName: string, myName: string, withSamples: boolean) {
   const ref = doc(collection(db, 'families'));
@@ -199,7 +199,7 @@ export function patchMember(fid: string, id: string, patch: { name?: string; col
   const { quotas, ...fields } = patch;
   const pairs: Array<[FieldPath, unknown]> = [
     ...Object.entries(fields).map(([k, v]): [FieldPath, unknown] => [new FieldPath('members', id, k), v]),
-    ...Object.entries(quotas ?? {}).map(([k, v]): [FieldPath, unknown] => [new FieldPath('members', id, 'quotas', k), v]),
+    ...Object.entries(quotas ?? {}).map(([k, v]): [FieldPath, unknown] => [new FieldPath('members', id, 'quotas', k), v ?? deleteField()]),
   ];
   if (!pairs.length) return;
   const [[field, value], ...rest] = pairs;
@@ -444,7 +444,7 @@ export function removeMenuEntry(ctx: ShopCtx, entry: MenuEntry, agenda: AgendaIt
 /* ------------------------------------------------------------------ */
 
 /** Activités qui donnent des étoiles de la semaine (les autres ne changent ni badges ni graphique). */
-const countsForStars = (kind: AgendaItem['kind']) => ['sport', 'stretch', 'date', 'task'].includes(kind);
+const countsForStars = (kind: AgendaItem['kind']) => ['sport', 'stretch', 'date', 'walk', 'task'].includes(kind);
 
 /**
  * Une semaine ancienne (avant la semaine dernière) a changé : le résumé des badges et du graphique

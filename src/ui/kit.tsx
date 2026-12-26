@@ -197,14 +197,14 @@ export function Stepper({
 }) {
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <button className="icon-btn" aria-label={`Moins : ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
+      <button type="button" className="icon-btn" aria-label={`Moins : ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
         <MinusIcon size={18} />
       </button>
       <output aria-live="polite">
         {value}
         {suffix ? ` ${suffix}` : ''}
       </output>
-      <button className="icon-btn" aria-label={`Plus : ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
+      <button type="button" className="icon-btn" aria-label={`Plus : ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
         <PlusIcon size={18} />
       </button>
     </div>

@@ -276,6 +276,10 @@ function MemberEditor({ member, isMe }: { member: Member; isMe: boolean }) {
         <span style={{ fontWeight: 700 }}>Dates / semaine</span>
         <Stepper value={quotasOf(member).date} max={7} label={`Dates de ${member.name}`} onChange={(v) => save({ quotas: { date: v } })} />
       </div>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontWeight: 700 }}>Balades / semaine</span>
+        <Stepper value={quotasOf(member).walk} max={7} label={`Balades de ${member.name}`} onChange={(v) => save({ quotas: { walk: v } })} />
+      </div>
       {!member.uid && (
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span style={{ fontWeight: 700 }}>Petites tâches / semaine</span>

@@ -135,15 +135,15 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Sections' }).g
   // 10. Maman voit l'agenda et les étoiles
   await tab(b, 'Semaine').click();
   await b.getByRole('button', { name: /^Mardi \d+ \S+, soir : Pâtes bolognaise/ }).waitFor({ timeout: 10000 });
-  await b.getByRole('button', { name: '1/8 étoile cette semaine' }).waitFor({ timeout: 10000 });
-  log('Maman voit la bolognaise mardi soir et 1 étoile sur 8');
+  await b.getByRole('button', { name: '1/10 étoile cette semaine' }).waitFor({ timeout: 10000 });
+  log('Maman voit la bolognaise mardi soir et 1 étoile sur 10');
 
   // 11. Écran sport
   await tab(a, 'Activités').click();
-  await a.getByRole('img', { name: '1 étoile sur 4' }).waitFor();
+  await a.getByRole('img', { name: '1 étoile sur 5' }).waitFor();
   await a.locator('.sync-badge', { hasText: 'À jour' }).waitFor();
   await shot(a, '07-sport');
-  log('Onglet Activités : Papa 1 étoile sur 4 (sport, étirements, date) ; indicateur « À jour »');
+  log('Onglet Activités : Papa 1 étoile sur 5 (sport, étirements, date, balade) ; indicateur « À jour »');
 
   // 12. Papa retire le curry : ses ingrédients non achetés disparaissent
   await tab(a, 'Semaine').click();

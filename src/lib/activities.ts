@@ -15,6 +15,8 @@ export interface ActivityDef {
   hidden?: boolean;
   /** « Sortie de l'année » : à faire au moins une fois par an, comptée à part des étoiles de la semaine. */
   yearly?: boolean;
+  /** Sortie de l'année : nombre de fois à atteindre dans l'année. */
+  goal?: number;
 }
 
 export const ACTIVITIES: ActivityDef[] = [
@@ -29,6 +31,8 @@ export const ACTIVITIES: ActivityDef[] = [
   { kind: 'show', label: 'Ballet ou spectacle', soft: '#f0d8ea', strong: '#974a83', needsMember: false, yearly: true },
   { kind: 'zoo', label: 'Zoo', soft: '#dfe6c8', strong: '#66752b', needsMember: false, yearly: true },
   { kind: 'park', label: 'Parc d’attractions', soft: '#cfe6ee', strong: '#2c7288', needsMember: false, yearly: true },
+  { kind: 'holiday', label: 'Vacances avec toute la famille', soft: '#f7ddb0', strong: '#8a5a10', needsMember: false, yearly: true },
+  { kind: 'sea', label: 'Voir la mer', soft: '#cfdff5', strong: '#2b5fa8', needsMember: false, yearly: true, goal: 5 },
 ];
 
 /** Couleurs proposées pour les activités créées par la famille. */
@@ -50,14 +54,14 @@ export type ActivityConfig =
 
 export function customDef(t: ActivityType): ActivityDef {
   const c = CUSTOM_COLORS[t.color % CUSTOM_COLORS.length] ?? CUSTOM_COLORS[0];
-  return { kind: 'custom', label: t.label, soft: c.soft, strong: c.strong, needsMember: false, activityId: t.id, yearly: Boolean(t.yearly) };
+  return { kind: 'custom', label: t.label, soft: c.soft, strong: c.strong, needsMember: false, activityId: t.id, yearly: Boolean(t.yearly), goal: t.yearlyGoal };
 }
 
 /** Activité de base avec le nom, la couleur et l'état choisis par la famille. */
 export function builtinDef(base: ActivityDef, o?: ActivityOverride): ActivityDef {
   if (!o) return base;
   const c = o.color !== undefined ? CUSTOM_COLORS[o.color % CUSTOM_COLORS.length] : undefined;
-  return { ...base, label: o.label?.trim() || base.label, soft: c?.soft ?? base.soft, strong: c?.strong ?? base.strong, hidden: Boolean(o.hidden) };
+  return { ...base, label: o.label?.trim() || base.label, soft: c?.soft ?? base.soft, strong: c?.strong ?? base.strong, hidden: Boolean(o.hidden), goal: o.yearlyGoal ?? base.goal };
 }
 
 /** Activités proposées dans un créneau : celles de base, puis celles de la famille. */
@@ -82,7 +86,7 @@ export function activityDef(kind: string, cfg?: ActivityConfig, item?: Pick<Agen
 
 /** Activités fêtées par une étoile quand on les coche : objectifs de la semaine et sorties de l'année. */
 export function earnsStar(item: Pick<AgendaItem, 'kind' | 'activityId' | 'label'>, cfg?: ActivityConfig): boolean {
-  return ['sport', 'stretch', 'date'].includes(item.kind) || Boolean(activityDef(item.kind, cfg, item)?.yearly);
+  return ['sport', 'stretch', 'date', 'walk'].includes(item.kind) || Boolean(activityDef(item.kind, cfg, item)?.yearly);
 }
 
 /** Libellé court d'un élément d'agenda hors repas : « Sport · Papa », « Balade », « Dentiste · Maman ». */

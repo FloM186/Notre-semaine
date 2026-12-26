@@ -8,6 +8,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-26-b',
+    date: '26 décembre 2026',
+    title: 'Balade, mer et vacances',
+    items: [
+      'Balade : nouvel objectif de la semaine, avec son étoile. Une balade tous ensemble compte pour chacun (réglable dans Famille).',
+      'Sorties de l’année : « Vacances avec toute la famille » et « Voir la mer », à faire 5 fois.',
+      'Le nombre de fois par an se règle pour chaque sortie, dans « Gérer les activités ».',
+    ],
+  },
+  {
     id: '2026-12-26',
     date: '26 décembre 2026',
     title: 'Courses plus compactes, sorties de l’année',

@@ -1,13 +1,15 @@
 import { allActivities, type ActivityConfig, type ActivityDef } from './activities';
 import type { AgendaItem } from './types';
 
-/** « Sorties de l'année » : les activités à faire au moins une fois par an (ballet, zoo, parc…). */
+/** « Sorties de l'année » : les activités à faire une ou plusieurs fois par an (ballet, zoo, mer…). */
 export function yearlyDefs(cfg: ActivityConfig): ActivityDef[] {
   return allActivities(cfg).filter((d) => d.yearly);
 }
 
 export interface Outing {
   def: ActivityDef;
+  /** Nombre de fois à atteindre dans l'année (1 pour le zoo, 5 pour la mer…). */
+  goal: number;
   /** Toutes les fois, faites ou prévues, qui comptent pour cette année ou sont à venir, par date. */
   items: AgendaItem[];
   /** Dates où elle a été faite cette année. */
@@ -20,7 +22,7 @@ const matches = (def: ActivityDef, i: AgendaItem) => (def.activityId ? i.activit
 
 /**
  * État de chaque sortie pour une année civile. Une sortie compte pour toute la famille,
- * une seule fois dans le total, même si on la refait.
+ * dans la limite de son objectif : refaire le zoo ne remplace pas une journée à la mer.
  */
 export function outingsOf(defs: ActivityDef[], items: AgendaItem[], year: number, today: string): Outing[] {
   const inYear = (date: string) => date.startsWith(`${year}-`);
@@ -30,6 +32,7 @@ export function outingsOf(defs: ActivityDef[], items: AgendaItem[], year: number
       .sort((a, b) => a.date.localeCompare(b.date));
     return {
       def,
+      goal: Math.max(1, def.goal ?? 1),
       items: own,
       done: own.filter((i) => i.done && inYear(i.date)).map((i) => i.date),
       planned: own.find((i) => !i.done && i.date >= today)?.date,
@@ -37,6 +40,11 @@ export function outingsOf(defs: ActivityDef[], items: AgendaItem[], year: number
   });
 }
 
+/** Sorties faites, chacune comptée jusqu'à son objectif, et total à atteindre. */
 export function outingsDone(list: Outing[]): number {
-  return list.filter((o) => o.done.length > 0).length;
+  return list.reduce((n, o) => n + Math.min(o.done.length, o.goal), 0);
+}
+
+export function outingsGoal(list: Outing[]): number {
+  return list.reduce((n, o) => n + o.goal, 0);
 }

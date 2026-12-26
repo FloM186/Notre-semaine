@@ -53,6 +53,17 @@ describe('étoiles', () => {
     expect(memberProgress(member, [date]).maxStars).toBe(3);
   });
 
+  it('balade : un objectif par défaut pour chaque compte, à partir de la semaine 52 de 2026', () => {
+    const parent: Member = { id: 'p', name: 'P', color: '#000', uid: 'p', quotas: { sport: 2, stretch: 1 } };
+    const walk = (week: string): AgendaItem => ({ id: 'w', week, date: '2026-12-26', slot: 'aprem', kind: 'walk', done: true });
+    expect(memberProgress(parent, [walk('2026-W52')])).toMatchObject({ walkDone: 1, stars: 1, maxStars: 5 });
+    // Avant : les totaux ne changent pas (une semaine parfaite le reste).
+    expect(memberProgress(parent, [walk('2026-W51')])).toMatchObject({ stars: 0, maxStars: 4 });
+    // Enfant : pas d'objectif par défaut ; réglage explicite respecté.
+    expect(memberProgress(member, [walk('2026-W52')]).maxStars).toBe(3);
+    expect(memberProgress({ ...parent, quotas: { ...parent.quotas, walk: 0 } }, [walk('2026-W52')]).maxStars).toBe(4);
+  });
+
   it('compte les séances faites, plafonnées au quota', () => {
     const p = memberProgress(member, [item('sport', true), item('sport', true), item('sport', true), item('stretch', false)]);
     expect(p.stars).toBe(2);

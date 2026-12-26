@@ -4,10 +4,7 @@ import { useFamily } from '../data/store';
 import { memberProgress, quotasOf } from '../lib/stars';
 import type { Member } from '../lib/types';
 
-const quotaTotal = (m: Member) => {
-  const q = quotasOf(m);
-  return q.sport + q.stretch + q.date;
-};
+const quotaTotal = (m: Member) => Object.values(quotasOf(m)).reduce((a, n) => a + n, 0);
 import { shiftWeek, weekDays, weekIdOf, weekNumber } from '../lib/week';
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];

@@ -81,7 +81,8 @@ const todayName = DAYS[new Date().getDay()];
   // 3. Bilan de la semaine dernière : affiché jusqu'à « C'est noté »
   const recap = papa.locator('section.recap');
   await recap.getByText('Semaine dernière').waitFor();
-  expect((await recap.innerText()).includes('Papa : 1/4'), `bilan : ${await recap.innerText()}`);
+  // 4 étoiles possibles avant la semaine 52 de 2026, 5 ensuite (objectif « balade »).
+  expect(/Papa : 1\/[45]/.test(await recap.innerText()), `bilan : ${await recap.innerText()}`);
   if (SHOTS) await papa.screenshot({ path: `${SHOTS}/130-aujourdhui.png` });
   await recap.getByRole('button', { name: 'C’est noté' }).click();
   await recap.waitFor({ state: 'detached' });
@@ -89,7 +90,7 @@ const todayName = DAYS[new Date().getDay()];
   await papa.getByRole('heading', { name: 'Aujourd’hui', level: 1 }).waitFor();
   await papa.waitForTimeout(800);
   expect((await recap.count()) === 0, 'bilan vu, plus affiché');
-  log('Bilan « Semaine dernière » (Papa : 1/4), fermé une fois pour toutes');
+  log('Bilan « Semaine dernière » (Papa : 1 étoile), fermé une fois pour toutes');
 
   // 4. « Je pars faire les courses » : bandeau chez Maman, qui ajoute un oubli
   await tab(papa, 'Courses').click();

@@ -148,7 +148,7 @@ export function TodayScreen({ onGo, onPrepare, onKid }: { onGo: Go; onPrepare: (
             <span className="row today-yearly" style={{ gap: 8 }}>
               <span style={{ fontWeight: 700, minWidth: 0, flex: 1 }}>Sorties de l’année</span>
               <strong>
-                {yearly.done}/{yearly.outings.length}
+                {yearly.done}/{yearly.total}
               </strong>
             </span>
           )}
@@ -312,6 +312,7 @@ function YearReviewSheet({ year, onClose }: { year: number; onClose: () => void 
                 {p.sport > 0 && <li>{p.sport} séances de sport</li>}
                 {p.stretch > 0 && <li>{p.stretch} séances d’étirements</li>}
                 {p.date > 0 && <li>{p.date} dates ❤️</li>}
+                {p.walk > 0 && <li>{p.walk} balade{p.walk > 1 ? 's' : ''}</li>}
                 <li>
                   {p.stars} étoiles · {p.perfectWeeks} semaine{p.perfectWeeks > 1 ? 's' : ''} parfaite{p.perfectWeeks > 1 ? 's' : ''}
                 </li>

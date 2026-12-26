@@ -21,16 +21,24 @@ const localDate = (key: string) => {
 /** « 12 avr. », avec l'année si ce n'est pas celle affichée. */
 const dateLabel = (key: string, year: number) => (key.startsWith(`${year}-`) ? DATE : DATE_YEAR).format(localDate(key));
 
+const goalLabel = (goal: number) => (goal > 1 ? `Objectif : ${goal} fois dans l’année` : 'Au moins une fois dans l’année');
+
 function outingStatus(o: Outing, year: number): string {
+  if (o.goal > 1) {
+    const n = o.done.length;
+    const start = n ? `${n} fois sur ${o.goal}` : `À faire ${o.goal} fois`;
+    if (o.planned) return `${start} · prévue le ${dateLabel(o.planned, year)}`;
+    return n ? `${start} · la dernière le ${dateLabel(o.done.at(-1)!, year)}` : start;
+  }
   if (o.done.length > 1) return `Faite ${o.done.length} fois, la dernière le ${dateLabel(o.done.at(-1)!, year)}`;
   if (o.done.length) return `Faite le ${dateLabel(o.done[0], year)}`;
   if (o.planned) return `Prévue le ${dateLabel(o.planned, year)}`;
   return 'À faire';
 }
 
-/** Onglet Activités : les sorties à faire au moins une fois dans l'année, comptées à part des étoiles de la semaine. */
+/** Onglet Activités : les sorties à faire une ou plusieurs fois dans l'année, comptées à part des étoiles de la semaine. */
 export function YearlyCard() {
-  const { year, outings, done, ready } = useOutings();
+  const { year, outings, done, total, ready } = useOutings();
   const [open, setOpen] = useState<string | null>(null);
   const keyOf = (o: Outing) => o.def.activityId ?? o.def.kind;
   const current = outings.find((o) => keyOf(o) === open);
@@ -41,19 +49,26 @@ export function YearlyCard() {
       <h2 className="section-title">Sorties de l’année {year}</h2>
       <section className="card stack" aria-label="Sorties de l’année">
         <div className="progress-head">
-          <span>{done === outings.length ? 'Toutes faites, bravo !' : 'Au moins une fois dans l’année'}</span>
+          <span>{done === total ? 'Toutes faites, bravo !' : 'Faites cette année'}</span>
           <span>
-            {done} / {outings.length}
+            {done} / {total}
           </span>
         </div>
         <ul className="outings">
           {outings.map((o) => (
             <li key={keyOf(o)}>
               <button className="outing" onClick={() => setOpen(keyOf(o))}>
-                <StarIcon filled={o.done.length > 0} size={24} />
+                <StarIcon filled={o.done.length >= o.goal} size={24} />
                 <span className="outing-text">
                   <strong>{o.def.label}</strong>
                   <span className="sub">{outingStatus(o, year)}</span>
+                  {o.goal > 1 && o.goal <= 12 && (
+                    <span className="outing-stars">
+                      {Array.from({ length: o.goal }, (_, k) => (
+                        <StarIcon key={k} filled={k < o.done.length} size={16} />
+                      ))}
+                    </span>
+                  )}
                 </span>
                 <ChevronRight size={18} />
               </button>
@@ -76,7 +91,7 @@ function OutingSheet({ outing, year, onClose }: { outing: Outing; year: number; 
   const future = date > today;
 
   return (
-    <Sheet title={def.label} subtitle="Au moins une fois dans l’année" onClose={onClose}>
+    <Sheet title={def.label} subtitle={goalLabel(outing.goal)} onClose={onClose}>
       {outing.items.map((i) => (
         <div key={i.id}>
           <div className="section-title">{dateLabel(i.date, year)}</div>
@@ -109,7 +124,7 @@ function OutingSheet({ outing, year, onClose }: { outing: Outing; year: number; 
         }}
       >
         <label className="field">
-          Date
+          {def.kind === 'holiday' ? 'Premier jour' : 'Date'}
           <input className="input" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="field">
