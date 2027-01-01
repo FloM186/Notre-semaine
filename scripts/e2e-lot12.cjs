@@ -126,6 +126,22 @@ const stubs = () => {
   const lasted = Date.now() - shownAt;
   expect(lasted > 9000 && lasted < 11500, `message affiché ${lasted} ms au lieu de 10 s`);
   expect((await isChecked('Pommes')) === 'true', 'article toujours coché quand le message disparaît');
+  // Panier : le dernier coché en premier, aussi après un rechargement (Lait, puis Pain, puis Pommes).
+  const basketNames = async () => (await p.locator('section[aria-label="Dans le panier"] .item-name').allInnerTexts()).join(', ');
+  const basketIs = async (names, when) => {
+    for (let i = 0; i < 20 && (await basketNames()) !== names; i++) await p.waitForTimeout(100);
+    expect((await basketNames()) === names, `ordre du panier ${when} : ${await basketNames()}`);
+  };
+  await basketIs('Pommes, Pain, Lait', 'après trois coches');
+  await p.reload();
+  await tab('Courses').click();
+  await row('Lait').waitFor();
+  await basketIs('Pommes, Pain, Lait', 'après rechargement');
+  await row('Lait').locator('.item-toggle').click();
+  await row('Lait').locator('.item-toggle').click();
+  await note.getByText('Coché : Lait', { exact: true }).waitFor();
+  await basketIs('Lait, Pommes, Pain', 'avec Lait recoché');
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/122-panier.png` });
   // Décocher à la main ferme le message, devenu faux.
   await row('Pommes').locator('.item-toggle').click();
   await row('Pommes').locator('.item-toggle').click();
@@ -155,7 +171,7 @@ const stubs = () => {
   expect((await isChecked('Pommes')) === 'false', 'article remis, à acheter');
   await row('Pain').locator('.item-toggle').click();
   await note.waitFor({ state: 'detached', timeout: 2000 });
-  log('Cocher : « Coché : Pain » 10 secondes, « Annuler », croix, suit le dernier article, et remet un article retiré entre-temps');
+  log('Cocher : « Coché : Pain » 10 secondes, « Annuler », croix, suit le dernier article, et remet un article retiré entre-temps ; panier : dernier coché en premier');
 
   // 2. Mode magasin
   await p.getByRole('button', { name: 'Mode magasin' }).click();

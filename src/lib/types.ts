@@ -108,6 +108,8 @@ export interface ShoppingItem {
   refs: number;
   aisle: string;
   checked: boolean;
+  /** Heure de la coche (ms, horloge du téléphone : juste aussi hors connexion) ; range le panier. */
+  checkedAt?: number | null;
   sources: string[];
   gen?: string | null;
   /** Dernière modification (Timestamp Firestore) et son auteur. */

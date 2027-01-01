@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKFAST_COMPOSE, catalogRecipes, DEFAULT_COMPOSE, missingFromCatalog } from '../src/lib/catalog';
 import { guessAisle } from '../src/lib/ingredients';
-import { groupRows } from '../src/screens/Shopping';
+import { byLastChecked, groupRows } from '../src/screens/Shopping';
 import type { ShoppingItem } from '../src/lib/types';
 
 describe('catalogue de recettes', () => {
@@ -74,5 +74,20 @@ describe('liste de courses sans quantités', () => {
   it('une ligne n’est cochée que si tout est pris', () => {
     const [row] = groupRows([item('a', 'Lait', { checked: true }), item('b', 'Lait')]);
     expect(row.checked).toBe(false);
+  });
+
+  it('range le panier par heure de coche, la plus récente en premier', () => {
+    const at = (ms: number) => ({ toDate: () => new Date(ms) });
+    const names = groupRows([
+      item('a', 'Ail', { checked: true, checkedAt: 2000, updatedAt: at(9000) }), // modifié depuis : ne remonte pas
+      item('b', 'Riz', { checked: true, checkedAt: 1000 }),
+      item('c', 'Riz', { checked: true, checkedAt: 4000, unit: 'g' }), // même ligne que « Riz » : la coche la plus récente compte
+      item('d', 'Pain', { checked: true, updatedAt: at(3000) }), // coché avant cette version
+      item('f', 'Zeste', { checked: true }),
+      item('e', 'Beurre', { checked: true }),
+    ])
+      .sort(byLastChecked)
+      .map((r) => r.name);
+    expect(names).toEqual(['Riz', 'Pain', 'Ail', 'Beurre', 'Zeste']);
   });
 });

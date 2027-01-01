@@ -8,6 +8,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2027-01-01-b',
+    date: '1er janvier 2027',
+    title: 'Courses : le panier dans l’ordre des coches',
+    items: ['« Dans le panier » montre en premier le dernier article coché.'],
+  },
+  {
     id: '2027-01-01',
     date: '1er janvier 2027',
     title: 'Courses : l’article que vous venez de cocher',

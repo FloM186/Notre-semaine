@@ -270,15 +270,15 @@ export function ShoppingScreen() {
   // Sans quantités, un même produit (« Riz » en grammes et « Riz » sans quantité) ne fait qu'une ligne.
   const rows = useMemo(() => groupRows(items), [items]);
 
-  // Les articles à acheter sont rangés par rayon ; ceux déjà pris descendent dans « Dans le panier ».
-  const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, 'fr');
+  // Les articles à acheter sont rangés par rayon ; ceux déjà pris descendent dans « Dans le panier »,
+  // le dernier coché en premier : une erreur se retrouve tout de suite.
   const sections = useMemo(() => {
     const open = rows.filter((r) => !r.checked);
     const aisles = [...AISLES, ...new Set(open.map((r) => r.aisle).filter((a) => !(AISLES as readonly string[]).includes(a)))];
     return aisles.map((aisle) => ({ aisle, items: open.filter((r) => r.aisle === aisle).sort(byName) })).filter((s) => s.items.length);
   }, [rows]);
 
-  const checked = useMemo(() => rows.filter((r) => r.checked).sort(byName), [rows]);
+  const checked = useMemo(() => rows.filter((r) => r.checked).sort(byLastChecked), [rows]);
   const toBuy = rows.length - checked.length;
   const basketShown = !store || basketOpen;
 
@@ -534,6 +534,14 @@ interface Row {
   sources: string[];
   items: ShoppingItem[];
 }
+
+const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, 'fr');
+
+/** Heure de la dernière coche d'une ligne ; les articles cochés avant cette version ont leur dernière modification. */
+const checkedTime = (r: Row) => Math.max(...r.items.map((i) => i.checkedAt ?? i.updatedAt?.toDate?.().getTime() ?? 0));
+
+/** Panier : le dernier article coché en premier. */
+export const byLastChecked = (a: Row, b: Row) => checkedTime(b) - checkedTime(a) || byName(a, b);
 
 export function groupRows(items: ShoppingItem[]): Row[] {
   const map = new Map<string, Row>();

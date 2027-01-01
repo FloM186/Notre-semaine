@@ -377,7 +377,7 @@ export function addManualItem(ctx: ShopCtx, text: string, aisleMemory?: Record<s
 }
 
 export function setItemChecked(fid: string, uid: string, item: ShoppingItem, checked: boolean) {
-  run(setDoc(itemRef(fid, item.id), { checked, updatedAt: serverTimestamp(), updatedBy: uid }, { merge: true }));
+  run(setDoc(itemRef(fid, item.id), { checked, checkedAt: checked ? Date.now() : null, updatedAt: serverTimestamp(), updatedBy: uid }, { merge: true }));
 }
 
 /**
