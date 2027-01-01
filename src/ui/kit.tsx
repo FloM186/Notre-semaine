@@ -86,9 +86,20 @@ interface ToastData {
   message: string;
   error?: boolean;
   action?: { label: string; run: () => void };
+  /** Message discret : gris, avec une croix pour le fermer. */
+  quiet?: boolean;
 }
 
-const ToastCtx = createContext<(message: string, action?: ToastData['action']) => void>(() => {});
+interface ToastOptions {
+  quiet?: boolean;
+  /** Durée d'affichage en millisecondes. */
+  ms?: number;
+}
+
+/** Affiche un message ; la fonction rendue le ferme, s'il est encore à l'écran. */
+type ShowToast = (message: string, action?: ToastData['action'], options?: ToastOptions) => () => void;
+
+const ToastCtx = createContext<ShowToast>(() => () => {});
 
 export function useToast() {
   return useContext(ToastCtx);
@@ -97,16 +108,19 @@ export function useToast() {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastData | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const lastId = useRef(0);
 
-  const show = useCallback((message: string, action?: ToastData['action'], error = false) => {
+  const show = useCallback((message: string, action?: ToastData['action'], options: ToastOptions & { error?: boolean } = {}) => {
     window.clearTimeout(timer.current);
-    setToast({ id: Date.now(), message, action, error });
-    timer.current = window.setTimeout(() => setToast(null), action ? 5000 : 2800);
+    const id = ++lastId.current;
+    setToast({ id, message, action, error: options.error, quiet: options.quiet });
+    timer.current = window.setTimeout(() => setToast(null), options.ms ?? (action ? 5000 : 2800));
+    return () => setToast((t) => (t?.id === id ? null : t));
   }, []);
 
-  useEffect(() => onWriteError((m) => show(m, undefined, true)), [show]);
+  useEffect(() => onWriteError((m) => void show(m, undefined, { error: true })), [show]);
 
-  const api = useCallback((message: string, action?: ToastData['action']) => show(message, action), [show]);
+  const api = useCallback<ShowToast>((message, action, options) => show(message, action, options), [show]);
 
   return (
     <ToastCtx.Provider value={api}>
@@ -114,7 +128,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div aria-live="polite" role="status">
         {toast && (
           // Un appui sur le message le ferme tout de suite (confort au doigt).
-          <div key={toast.id} className={`toast${toast.error ? ' error' : ''}`} onClick={() => setToast(null)}>
+          <div key={toast.id} className={`toast${toast.error ? ' error' : ''}${toast.quiet ? ' quiet' : ''}`} onClick={() => setToast(null)}>
             <span>{toast.message}</span>
             {toast.action && (
               <button
@@ -125,6 +139,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 }}
               >
                 {toast.action.label}
+              </button>
+            )}
+            {toast.quiet && (
+              <button className="toast-close" aria-label="Fermer le message">
+                <CloseIcon size={18} />
               </button>
             )}
           </div>

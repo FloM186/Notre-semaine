@@ -52,6 +52,29 @@ const stubs = () => {
     await p.mouse.move(x + dx, y, { steps: 10 });
     await p.mouse.up();
   };
+  // Retire un article comme le ferait l'autre téléphone (directement dans la base de l'émulateur).
+  const DB = 'http://127.0.0.1:8080/v1/projects/demo-famille/databases/(default)/documents';
+  const admin = { headers: { Authorization: 'Bearer owner' } };
+  const removeEverywhere = async (name) => {
+    const query = { structuredQuery: { from: [{ collectionId: 'shopping', allDescendants: true }], where: { fieldFilter: { field: { fieldPath: 'updatedBy' }, op: 'EQUAL', value: { stringValue: await myUid() } } } } };
+    const res = await (await fetch(`${DB}:runQuery`, { ...admin, method: 'POST', body: JSON.stringify(query) })).json();
+    const found = res.filter((r) => r.document?.fields.name.stringValue === name);
+    expect(found.length === 1, `${name} trouvé ${found.length} fois dans la base`);
+    await fetch(`http://127.0.0.1:8080/v1/${found[0].document.name}`, { ...admin, method: 'DELETE' });
+  };
+  const myUid = async () => {
+    return p.evaluate(
+      () =>
+        new Promise((ok, ko) => {
+          const r = indexedDB.open('firebaseLocalStorageDb');
+          r.onerror = ko;
+          r.onsuccess = () => {
+            const all = r.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();
+            all.onsuccess = () => ok(all.result.map((x) => x.value?.uid).find(Boolean));
+          };
+        }),
+    );
+  };
   const toastAction = () => p.locator('.toast').getByRole('button', { name: 'Annuler' });
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -82,6 +105,57 @@ const stubs = () => {
   await p.waitForTimeout(300);
   expect((await row('Pommes').locator('.item-toggle').getAttribute('aria-pressed')) === 'false', 'petit glissement ignoré');
   log('Glisser à droite coche (avec vibration), à gauche retire avec « Annuler » ; un petit glissement ne fait rien');
+
+  // Article coché : rappelé 10 secondes en bas de l'écran, avec « Annuler » et une croix
+  const note = p.locator('.toast.quiet');
+  const isChecked = (name) => row(name).locator('.item-toggle').getAttribute('aria-pressed');
+  await row('Pain').locator('.item-toggle').click();
+  await note.getByText('Coché : Pain', { exact: true }).waitFor();
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/121-coche.png` });
+  await note.getByRole('button', { name: 'Annuler' }).click();
+  await note.waitFor({ state: 'detached' });
+  await p.waitForFunction(() => ![...document.querySelectorAll('.item.checked .item-name')].some((n) => n.textContent.startsWith('Pain')));
+  // Deux articles de suite : le message suit le dernier. La croix le ferme sans rien décocher.
+  await row('Pain').locator('.item-toggle').click();
+  await row('Pommes').locator('.item-toggle').click();
+  await note.getByText('Coché : Pommes', { exact: true }).waitFor();
+  const shownAt = Date.now();
+  await p.waitForTimeout(6000);
+  expect((await note.count()) === 1, 'message encore là après 6 secondes');
+  await note.waitFor({ state: 'detached', timeout: 6000 });
+  const lasted = Date.now() - shownAt;
+  expect(lasted > 9000 && lasted < 11500, `message affiché ${lasted} ms au lieu de 10 s`);
+  expect((await isChecked('Pommes')) === 'true', 'article toujours coché quand le message disparaît');
+  // Décocher à la main ferme le message, devenu faux.
+  await row('Pommes').locator('.item-toggle').click();
+  await row('Pommes').locator('.item-toggle').click();
+  await note.getByText('Coché : Pommes', { exact: true }).waitFor();
+  await row('Pommes').locator('.item-toggle').click();
+  await note.waitFor({ state: 'detached', timeout: 2000 });
+  await row('Pommes').locator('.item-toggle').click();
+  await note.getByRole('button', { name: 'Fermer le message' }).click();
+  await note.waitFor({ state: 'detached', timeout: 2000 });
+  expect((await isChecked('Pommes')) === 'true', 'la croix ferme le message sans décocher');
+  // Changer d'onglet le ferme aussi.
+  await row('Pommes').locator('.item-toggle').click();
+  await row('Pommes').locator('.item-toggle').click();
+  await note.waitFor();
+  await tab('Semaine').click();
+  await note.waitFor({ state: 'detached', timeout: 2000 });
+  await tab('Courses').click();
+  expect((await isChecked('Pommes')) === 'true', 'article toujours coché au retour');
+  // Article retiré entre-temps : « Annuler » le remet en entier.
+  await row('Pommes').locator('.item-toggle').click();
+  await row('Pommes').locator('.item-toggle').click();
+  await note.getByText('Coché : Pommes', { exact: true }).waitFor();
+  await removeEverywhere('Pommes');
+  await row('Pommes').waitFor({ state: 'detached' });
+  await note.getByRole('button', { name: 'Annuler' }).click();
+  await row('Pommes').waitFor();
+  expect((await isChecked('Pommes')) === 'false', 'article remis, à acheter');
+  await row('Pain').locator('.item-toggle').click();
+  await note.waitFor({ state: 'detached', timeout: 2000 });
+  log('Cocher : « Coché : Pain » 10 secondes, « Annuler », croix, suit le dernier article, et remet un article retiré entre-temps');
 
   // 2. Mode magasin
   await p.getByRole('button', { name: 'Mode magasin' }).click();

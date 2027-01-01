@@ -64,17 +64,19 @@ async function audit(page, where) {
   await p.getByRole('dialog').getByRole('button', { name: 'Ajouter « Sport »' }).click();
   await p.getByRole('button', { name: /^Lundi \d+ \S+, matin : Sport · Papa/ }).click();
   await p.getByRole('dialog').getByRole('button', { name: 'À faire' }).click();
-  await p.getByRole('button', { name: 'Fermer' }).click();
+  await p.getByRole('button', { name: 'Fermer', exact: true }).click();
   await tab('Courses').click();
   await p.locator('#new-item').fill('Lait');
   await p.locator('#new-item').press('Enter');
   await p.locator('.item-toggle').first().click();
+  await p.locator('.toast.quiet').waitFor();
+  await audit(p, 'courses, article coché');
   await p.getByRole('button', { name: /^Modifier / }).first().click();
   await audit(p, 'modifier un article');
-  await p.getByRole('button', { name: 'Fermer' }).click();
+  await p.getByRole('button', { name: 'Fermer', exact: true }).click();
   await p.getByRole('button', { name: 'Famille et réglages' }).click();
   await audit(p, 'réglages');
-  await p.getByRole('button', { name: 'Fermer' }).click();
+  await p.getByRole('button', { name: 'Fermer', exact: true }).click();
 
   // Tous les écrans, tous les thèmes, en clair et en sombre
   const themes = ['classique', 'hiver', 'printemps', 'paques', 'ete', 'halloween', 'noel'];

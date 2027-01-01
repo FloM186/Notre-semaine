@@ -7,6 +7,7 @@ import {
   doc,
   FieldPath,
   getDoc,
+  getDocFromCache,
   increment,
   serverTimestamp,
   setDoc,
@@ -377,6 +378,21 @@ export function addManualItem(ctx: ShopCtx, text: string, aisleMemory?: Record<s
 
 export function setItemChecked(fid: string, uid: string, item: ShoppingItem, checked: boolean) {
   run(setDoc(itemRef(fid, item.id), { checked, updatedAt: serverTimestamp(), updatedBy: uid }, { merge: true }));
+}
+
+/**
+ * Annule une coche. Si l'article a été retiré entre-temps (par l'autre téléphone, par exemple),
+ * il revient en entier dans la liste : modifier un article disparu en laisserait un sans nom.
+ */
+export async function uncheckItems(fid: string, uid: string, items: ShoppingItem[]) {
+  for (const item of items) {
+    const there = await getDocFromCache(itemRef(fid, item.id)).then(
+      (d) => d.exists(),
+      () => false,
+    );
+    if (there) setItemChecked(fid, uid, item, false);
+    else restoreItems(fid, [{ ...item, checked: false }]);
+  }
 }
 
 export function updateItem(fid: string, uid: string, item: ShoppingItem, patch: Partial<Pick<ShoppingItem, 'name' | 'qty' | 'unit' | 'aisle'>>) {

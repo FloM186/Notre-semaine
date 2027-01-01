@@ -114,7 +114,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const sheet = papa.getByRole('dialog', { name: 'Restaurer la sauvegarde' });
   await sheet.getByText(/dont 1 absente de l’appli/).waitFor();
   await sheet.getByText('Absente : Quiche lorraine').waitFor();
-  expect(/Sauvegarde du \d+ décembre 2026 à \d\d:\d\d par Papa/.test(await sheet.innerText()), 'date et auteur de la sauvegarde');
+  expect(/Sauvegarde du \d+ \p{L}+ 20\d\d à \d\d:\d\d par Papa/u.test(await sheet.innerText()), 'date et auteur de la sauvegarde');
   if (SHOTS) {
     await papa.waitForTimeout(500);
     await papa.screenshot({ path: `${SHOTS}/92-restaurer.png` });

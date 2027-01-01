@@ -1368,6 +1368,36 @@ body:has(.kid-view) .toast {
   flex: none;
 }
 
+/* Message discret (article coché) : gris et peu haut, il reste 10 secondes au-dessus de la liste. */
+.toast.quiet {
+  background: #57534f;
+  color: #ffffff;
+  padding: 4px 4px 4px 14px;
+  gap: 4px;
+}
+
+.toast.quiet > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast.quiet button {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.toast.quiet .toast-close {
+  background: none;
+  min-width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ---------- Écrans d'accueil ---------- */
 
 .welcome {
@@ -3102,6 +3132,8 @@ body:has(.kid-view) .toast {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  /* Place du message « Coché : … » : le bas de la liste peut toujours passer au-dessus. */
+  padding-bottom: 46px;
 }
 
 .shop-add {

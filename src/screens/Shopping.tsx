@@ -1,7 +1,7 @@
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { addManualItem, deleteItems, restoreItems, setItemChecked, updateItem } from '../data/actions';
+import { addManualItem, deleteItems, restoreItems, setItemChecked, uncheckItems, updateItem } from '../data/actions';
 import { startShopping, stopShopping } from '../data/session';
 import { useFamily } from '../data/store';
 import { db } from '../firebase';
@@ -116,6 +116,9 @@ function useWakeLock(active: boolean) {
 }
 
 const SWIPE = 84;
+
+/** Durée du message « Coché : … ». */
+const CHECKED_MS = 10_000;
 
 /**
  * Une ligne de la liste. On peut aussi la glisser : vers la droite pour cocher (ou décocher),
@@ -297,11 +300,19 @@ export function ShoppingScreen() {
     }
   };
 
+  // Dernier article coché, rappelé en bas de l'écran : la ligne vient de disparaître sous le doigt,
+  // et le panier est replié en magasin. « Annuler » la remet à sa place.
+  const closeChecked = useRef<() => void>(() => {});
+  // Il ne concerne que les courses : il se ferme quand on change d'onglet.
+  useEffect(() => () => closeChecked.current(), []);
   const toggle = (r: Row) => {
-    r.items.forEach((x) => setItemChecked(fid, user.uid, x, !r.checked));
+    const changed = r.items.filter((x) => x.checked === r.checked);
+    changed.forEach((x) => setItemChecked(fid, user.uid, x, !r.checked));
+    closeChecked.current();
     if (!r.checked) {
       playSound('check');
       vibrate('check');
+      closeChecked.current = toast(`Coché : ${r.name}`, { label: 'Annuler', run: () => void uncheckItems(fid, user.uid, changed) }, { quiet: true, ms: CHECKED_MS });
     }
   };
 

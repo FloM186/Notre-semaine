@@ -8,6 +8,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2027-01-01',
+    date: '1er janvier 2027',
+    title: 'Courses : l’article que vous venez de cocher',
+    items: [
+      'Un message gris rappelle pendant 10 secondes l’article coché. « Annuler » le remet dans la liste, la croix ferme le message.',
+    ],
+  },
+  {
     id: '2026-12-26-b',
     date: '26 décembre 2026',
     title: 'Balade, mer et vacances',
